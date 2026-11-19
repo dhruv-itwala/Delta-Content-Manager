@@ -168,7 +168,7 @@ export default function Header({ onOpenExport }) {
               ) : (
                 <>
                   <span className={styles.liveGreenDot} />
-                  <span>Real-Time Sync</span>
+                  <span>Sync</span>
                 </>
               )}
             </button>

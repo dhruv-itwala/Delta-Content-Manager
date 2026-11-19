@@ -218,18 +218,11 @@
   font-size: 0.78rem;
   font-weight: 600;
   color: #34d399;
-  background: rgba(52, 211, 153, 0.08);
-  border: 1px solid rgba(52, 211, 153, 0.2);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all var(--transition-fast);
   white-space: nowrap;
-}
-
-.autoSyncPill:hover {
-  background: rgba(52, 211, 153, 0.16);
-  border-color: rgba(52, 211, 153, 0.35);
-}
+}  
 
 .liveGreenDot {
   width: 7px;

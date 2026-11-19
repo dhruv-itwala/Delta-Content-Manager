@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -18,11 +18,14 @@ import {
   Info,
   Plus,
   RefreshCw,
+  Sparkles,
 } from 'lucide-react';
 import InstagramIcon from '../../../components/common/InstagramIcon';
 import { usePlannerStore } from '../../../store/usePlannerStore';
 import InstagramFeedCard from './InstagramFeedCard';
 import InstagramPostModal from './InstagramPostModal';
+import api from '../../../services/api';
+import toast from 'react-hot-toast';
 import styles from './InstagramGrid.module.css';
 
 export default function InstagramFeed({ feedContainerRef }) {
@@ -35,11 +38,67 @@ export default function InstagramFeed({ feedContainerRef }) {
     reorderFeedAssignments,
     openEditor,
     openCreateBrand,
+    updateBrand,
   } = usePlannerStore();
 
   const brand = getActiveBrand();
   const feedItems = getFeedItems();
-  const [selectedFeedItem, setSelectedFeedItem] = React.useState(null);
+  const [selectedFeedItem, setSelectedFeedItem] = useState(null);
+  const [isSyncingStats, setIsSyncingStats] = useState(false);
+
+  // Normalize Instagram handle and construct valid profile URL
+  const rawHandle = brand?.handle || '';
+  const cleanHandle = rawHandle
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+    .replace(/^@/, '')
+    .replace(/\/+$/, '')
+    .trim();
+  const instagramUrl = cleanHandle ? `https://www.instagram.com/${cleanHandle}/` : '';
+  const displayHandle = cleanHandle ? `@${cleanHandle}` : '';
+
+  // Real-time Instagram Live Stats Fetch
+  const handleSyncLiveStats = async (isAuto = false) => {
+    if (!cleanHandle || !brand) return;
+    setIsSyncingStats(true);
+    let toastId = null;
+    if (!isAuto) {
+      toastId = toast.loading(`Fetching live stats for @${cleanHandle}...`);
+    }
+
+    try {
+      const res = await api.instagram.syncPublic(brand._id || brand.id);
+      if (res.data?.success && res.data?.data) {
+        const { stats, brand: updatedBrand } = res.data.data;
+        if (updatedBrand) {
+          await updateBrand(brand._id || brand.id, updatedBrand);
+        } else if (stats) {
+          await updateBrand(brand._id || brand.id, {
+            followers: stats.followers,
+            followingCount: stats.following,
+            postsCount: stats.posts,
+          });
+        }
+        if (!isAuto) {
+          toast.success(`Synced live stats: ${stats?.followers || '0'} followers!`, { id: toastId });
+        }
+      } else if (!isAuto) {
+        toast.error('Could not fetch live Instagram stats.', { id: toastId });
+      }
+    } catch (err) {
+      if (!isAuto) {
+        toast.error('Failed to sync live stats from Instagram.', { id: toastId });
+      }
+    } finally {
+      setIsSyncingStats(false);
+    }
+  };
+
+  useEffect(() => {
+    // If brand has never synced real followers, auto-fetch once quietly on load
+    if (cleanHandle && (!brand?.followers || brand.followers === '0')) {
+      handleSyncLiveStats(true);
+    }
+  }, [cleanHandle, brand?.id]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -88,7 +147,16 @@ export default function InstagramFeed({ feedContainerRef }) {
             <InstagramIcon size={18} className={styles.igIcon} />
             <h2 className={styles.panelTitle}>Instagram Feed</h2>
           </div>
-          <span className={styles.plannedBadge}>
+          <button
+                className={styles.syncStatsBtn}
+                onClick={() => handleSyncLiveStats(false)}
+                disabled={isSyncingStats}
+                title="Fetch real-time followers, following & posts from Instagram"
+              >
+                <RefreshCw size={10} className={isSyncingStats ? 'spin' : ''} />
+                <span>{isSyncingStats ? 'Syncing...' : 'Sync Live'}</span>
+              </button>
+          {/* <span className={styles.plannedBadge}>
             {isLoadingMonthData ? (
               <>
                 <RefreshCw size={11} className="spin" style={{ display: 'inline', marginRight: 4 }} />
@@ -97,7 +165,7 @@ export default function InstagramFeed({ feedContainerRef }) {
             ) : (
               `${feedItems.length} planned`
             )}
-          </span>
+          </span> */}
         </div>
 
         {/* Dual Mode Switcher Tabs */}
@@ -146,18 +214,26 @@ export default function InstagramFeed({ feedContainerRef }) {
             </div>
 
             <div className={styles.profileStats}>
-              <div className={styles.statItem}>
-                <span className={styles.statNumber}>{feedItems.length}</span>
+              <div
+                className={styles.statItem}
+                title={
+                  brand.postsCount
+                    ? `${brand.postsCount} live posts on Instagram (${feedItems.length} planned in calendar)`
+                    : `${feedItems.length} planned posts`
+                }
+              >
+                <span className={styles.statNumber}>{brand.postsCount || feedItems.length}</span>
                 <span className={styles.statLabel}>posts</span>
               </div>
-              <div className={styles.statItem}>
+              <div className={styles.statItem} title={`${brand.followers || '0'} followers`}>
                 <span className={styles.statNumber}>{brand.followers || '0'}</span>
                 <span className={styles.statLabel}>followers</span>
               </div>
-              <div className={styles.statItem}>
+              <div className={styles.statItem} title={`${brand.followingCount || '0'} following`}>
                 <span className={styles.statNumber}>{brand.followingCount || '0'}</span>
                 <span className={styles.statLabel}>following</span>
               </div>
+              
             </div>
           </div>
 
@@ -166,8 +242,17 @@ export default function InstagramFeed({ feedContainerRef }) {
             <div className={styles.bioName}>{brand.name}</div>
             {brand.tagline && <div className={styles.bioCategory}>{brand.tagline}</div>}
             {brand.bio && <p className={styles.bioText}>{brand.bio}</p>}
-            <a style={{textDecoration: "none"}} href={`https://www.instagram.com/${brand.handle}`} target="_blank" rel="noopener noreferrer"><span className={styles.bioHandle}>{brand.handle}</span></a>
-          {console.log("brand",brand)}
+            {displayHandle && (
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.bioLink}
+                title={`Open ${displayHandle} on Instagram`}
+              >
+                <span className={styles.bioHandle}>{displayHandle}</span>
+              </a>
+            )}
           </div>
 
           {/* Grid Tab Bar */}

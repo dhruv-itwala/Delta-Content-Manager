@@ -59,6 +59,9 @@ export default function BrandSettingsPage() {
     tagline: '',
     bio: '',
     avatar: '',
+    followers: '0',
+    followingCount: 0,
+    postsCount: 0,
     googleSheetLink: '',
     googleServiceAccountJson: '',
     googleServiceAccountEmail: '',
@@ -79,6 +82,9 @@ export default function BrandSettingsPage() {
         tagline: brand.tagline || '',
         bio: brand.bio || '',
         avatar: brand.avatar || '',
+        followers: brand.followers || '0',
+        followingCount: brand.followingCount || 0,
+        postsCount: brand.postsCount || 0,
         googleSheetLink: brand.googleSheetLink || '',
         googleServiceAccountJson: brand.googleServiceAccountJson || '',
         googleServiceAccountEmail: brand.googleServiceAccountEmail || '',
@@ -126,6 +132,9 @@ export default function BrandSettingsPage() {
           bio: d.bio || prev.bio,
           tagline: d.tagline || prev.tagline,
           avatar: d.avatar || prev.avatar,
+          followers: d.stats?.followers || prev.followers,
+          followingCount: d.stats?.following ? parseInt(d.stats.following.replace(/,/g, ''), 10) : prev.followingCount,
+          postsCount: d.stats?.posts ? parseInt(d.stats.posts.replace(/,/g, ''), 10) : prev.postsCount,
         }));
         toast.success(`Loaded profile for @${d.handle}!`, { id: toastId });
       } else {

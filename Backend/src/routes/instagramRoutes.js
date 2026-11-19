@@ -194,10 +194,8 @@ router.post('/scrape-profile', optionalAuthenticate, async (req, res) => {
   }
 });
 
-router.use(authenticate);
-
 // Sync public Instagram profile
-router.post('/sync-public/:brandId', async (req, res) => {
+router.post('/sync-public/:brandId', optionalAuthenticate, async (req, res) => {
   try {
     const { brandId } = req.params;
     const brand = await Brand.findById(brandId);
@@ -206,27 +204,91 @@ router.post('/sync-public/:brandId', async (req, res) => {
       return res.status(404).json({ message: 'Brand not found.' });
     }
 
-    const cleanHandle = brand.handle.replace(/^@/, '');
+    const cleanHandle = extractInstagramHandle(brand.handle || '');
+    if (!cleanHandle) {
+      return res.status(400).json({ message: 'No valid handle found for this brand.' });
+    }
 
-    // For public accounts, update sync status and timestamp
+    // Scrape real-time public Instagram profile
+    let html = '';
+    const userAgents = [
+      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+      'Twitterbot/1.0',
+    ];
+
+    for (const ua of userAgents) {
+      try {
+        const response = await fetch(`https://www.instagram.com/${cleanHandle}/`, {
+          headers: {
+            'User-Agent': ua,
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+          signal: AbortSignal.timeout(7000),
+        });
+
+        if (response.ok) {
+          html = await response.text();
+          if (html.includes('og:title') || html.includes('og:image') || html.includes('on Instagram:')) {
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+
+    const getMeta = (prop) => {
+      const re = new RegExp(`<meta\\s+(?:property|name)=["'](?:og:)?${prop}["']\\s+content=["']([\\s\\S]*?)["']`, 'i');
+      const match = html.match(re);
+      if (match) return match[1];
+      const re2 = new RegExp(`<meta\\s+content=["']([\\s\\S]*?)["']\\s+(?:property|name)=["'](?:og:)?${prop}["']`, 'i');
+      const match2 = html.match(re2);
+      return match2 ? match2[1] : '';
+    };
+
+    const rawImage = getMeta('image');
+    const rawDesc = getMeta('description');
+    const decodedDesc = decodeHtmlEntities(rawDesc);
+    const avatar = decodeHtmlEntities(rawImage);
+
+    const followersMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Followers/i);
+    const followingMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Following/i);
+    const postsMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Posts/i);
+
+    const updateFields = {
+      lastSyncedAt: new Date().toISOString(),
+      syncStatus: 'active',
+    };
+
+    if (followersMatch && followersMatch[1]) {
+      updateFields.followers = followersMatch[1];
+    }
+    if (followingMatch && followingMatch[1]) {
+      updateFields.followingCount = parseInt(followingMatch[1].replace(/,/g, ''), 10) || 0;
+    }
+    if (postsMatch && postsMatch[1]) {
+      updateFields.postsCount = parseInt(postsMatch[1].replace(/,/g, ''), 10) || 0;
+    }
+    if (avatar && (!brand.avatar || brand.avatar.includes('unavatar.io'))) {
+      updateFields.avatar = avatar;
+    }
+
     const updatedBrand = await Brand.findByIdAndUpdate(
       brandId,
-      {
-        $set: {
-          lastSyncedAt: new Date().toISOString(),
-          syncStatus: 'active',
-        },
-      },
+      { $set: updateFields },
       { new: true }
     );
 
     res.status(200).json({
       success: true,
-      message: `Successfully synchronized public Instagram channel for @${cleanHandle}`,
+      message: `Successfully synchronized live Instagram stats for @${cleanHandle}`,
       data: {
         brand: updatedBrand,
+        stats: {
+          followers: updateFields.followers || brand.followers || '0',
+          following: updateFields.followingCount ?? brand.followingCount ?? 0,
+          posts: updateFields.postsCount ?? brand.postsCount ?? 0,
+        },
         syncedAt: new Date().toISOString(),
-        isPublic: true,
       },
     });
   } catch (error) {
