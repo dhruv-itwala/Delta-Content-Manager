@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Brand } from '../models/Brand.js';
 import { CalendarPlan } from '../models/CalendarPlan.js';
 import { Membership } from '../models/Membership.js';
@@ -108,17 +109,38 @@ export const getBrandById = async (req, res) => {
 
 export const deleteBrand = async (req, res) => {
   try {
-    const brand = await Brand.findByIdAndDelete(req.params.id);
-    if (!brand) return res.status(404).json({ message: 'Brand not found.' });
+    const idOrSlug = req.params.id;
+    let brand = null;
 
-    // Cascade delete plans, assignments, deliverables
-    await CalendarPlan.deleteMany({ brandId: brand._id });
-    await ContentItem.deleteMany({ brandId: brand._id });
-    await CalendarAssignment.deleteMany({ brandId: brand._id });
+    if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
+      brand = await Brand.findByIdAndDelete(idOrSlug);
+    }
+
+    if (!brand) {
+      brand = await Brand.findOneAndDelete({
+        $or: [{ slug: idOrSlug }, { handle: idOrSlug }, { name: idOrSlug }],
+      });
+    }
+
+    if (!brand) {
+      // Also try raw _id match if stored as string
+      brand = await Brand.findOneAndDelete({ _id: idOrSlug });
+    }
+
+    if (!brand) {
+      return res.status(404).json({ success: false, message: 'Brand not found.' });
+    }
+
+    // Cascade delete plans, assignments, deliverables for this brand
+    const bId = brand._id;
+    await CalendarPlan.deleteMany({ $or: [{ brandId: bId }, { brandId: idOrSlug }] });
+    await ContentItem.deleteMany({ $or: [{ brandId: bId }, { brandId: idOrSlug }] });
+    await CalendarAssignment.deleteMany({ $or: [{ brandId: bId }, { brandId: idOrSlug }] });
 
     res.status(200).json({ success: true, message: `Brand "${brand.name}" deleted successfully.` });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to delete brand.', error: error.message });
+    console.error('[deleteBrand error]', error);
+    res.status(500).json({ success: false, message: 'Failed to delete brand.', error: error.message });
   }
 };
 

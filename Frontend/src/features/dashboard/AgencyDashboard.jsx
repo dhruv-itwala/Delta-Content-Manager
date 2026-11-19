@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   Building2,
   Plus,
@@ -11,13 +12,14 @@ import {
   CheckCircle2,
   Clock,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import styles from './AgencyDashboard.module.css';
 
 export default function AgencyDashboard() {
   const navigate = useNavigate();
-  const { brands, contentItems, assignments, currentAgency, setActiveBrandId } = usePlannerStore();
+  const { brands, contentItems, assignments, currentAgency, setActiveBrandId, deleteBrand } = usePlannerStore();
 
   const handleSelectBrand = (brand) => {
     setActiveBrandId(brand.id || brand._id);
@@ -157,6 +159,22 @@ export default function AgencyDashboard() {
                     </div>
 
                     <div className={styles.actionGroup}>
+                      <button
+                        type="button"
+                        className={styles.settingsIconBtn}
+                        style={{ color: '#dc2626' }}
+                        title="Delete Brand"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          if (window.confirm(`Are you sure you want to delete brand "${brand.name}"?`)) {
+                            const toastId = toast.loading('Deleting brand...');
+                            await deleteBrand(brand._id || brand.id || brand.slug);
+                            toast.success(`Brand "${brand.name}" deleted.`, { id: toastId });
+                          }
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
                       <button
                         type="button"
                         className={styles.settingsIconBtn}

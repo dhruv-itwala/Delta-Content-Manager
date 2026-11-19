@@ -28,6 +28,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('etag', false);
 const PORT = process.env.PORT || 5000;
 
 // Connect to MongoDB and seed Super Admin

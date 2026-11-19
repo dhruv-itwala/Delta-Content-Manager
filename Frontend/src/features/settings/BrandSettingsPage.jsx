@@ -257,7 +257,8 @@ export default function BrandSettingsPage() {
 
     const toastId = toast.loading('Deleting brand workspace...');
     try {
-      await deleteBrand(brand.id);
+      const targetId = brand._id || brand.id || brand.slug;
+      await deleteBrand(targetId);
       toast.success(`Brand "${brand.name}" deleted.`, { id: toastId });
       navigate('/dashboard');
     } catch (err) {

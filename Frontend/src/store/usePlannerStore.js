@@ -415,12 +415,12 @@ export const usePlannerStore = create(
               id: b._id || b.id,
               slug: b.slug || b.handle?.replace(/^@/, '') || b.name?.toLowerCase().replace(/[^a-z0-9]/g, '-'),
             }));
-            if (backendBrands.length > 0) {
-              set((state) => ({
-                brands: backendBrands,
-                activeBrandId: state.activeBrandId || backendBrands[0].id,
-              }));
-            }
+            set((state) => ({
+              brands: backendBrands,
+              activeBrandId: backendBrands.some((b) => b.id === state.activeBrandId || b._id === state.activeBrandId)
+                ? state.activeBrandId
+                : backendBrands[0]?.id || null,
+            }));
           }
         } catch (e) {
           // offline or error fallback
@@ -543,7 +543,7 @@ export const usePlannerStore = create(
 
         set((state) => {
           const remainingBrands = state.brands.filter(
-            (b) => b.id !== brandId && b._id !== brandId
+            (b) => b.id !== brandId && b._id !== brandId && b.slug !== brandId
           );
           const nextBrand = remainingBrands.length > 0 ? remainingBrands[0] : null;
           return {

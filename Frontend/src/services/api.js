@@ -50,7 +50,8 @@ const api = {
 
   // Brands
   brands: {
-    getAll: (organizationId) => apiClient.get('/brands', { params: { organizationId } }),
+    getAll: (organizationId) =>
+      apiClient.get('/brands', { params: { organizationId, _t: Date.now() } }),
     create: (data) => apiClient.post('/brands', data),
     getById: (id) => apiClient.get(`/brands/${id}`),
     update: (id, updates) => apiClient.patch(`/brands/${id}`, updates),
