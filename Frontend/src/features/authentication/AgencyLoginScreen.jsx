@@ -129,20 +129,6 @@ export default function AgencyLoginScreen() {
             <span>{loading ? 'Authenticating Agency...' : 'Unlock Agency Workspace'}</span>
           </button>
         </form>
-
-        <div className={styles.cardFooter}>
-          <div className={styles.footerNote}>
-            Platform Super Admin?{' '}
-            <a
-              href="http://localhost:5174"
-              target="_blank"
-              rel="noreferrer"
-              className={styles.adminLink}
-            >
-              Open Admin Portal (:5174)
-            </a>
-          </div>
-        </div>
       </div>
     </div>
   );

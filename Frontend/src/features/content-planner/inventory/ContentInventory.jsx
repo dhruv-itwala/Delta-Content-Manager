@@ -50,10 +50,9 @@ export default function ContentInventory() {
     <aside className={styles.inventoryDrawer} aria-label="Unscheduled Content Deliverables">
       {/* Header */}
       <div className={styles.drawerHeader}>
-        <div className={styles.titleRow}>
+        {/* <div className={styles.titleRow}>
           <div className={styles.iconHeading}>
             <FolderOpen size={17} className={styles.folderIcon} />
-            <h3 className={styles.drawerTitle}>Deliverables Tray</h3>
           </div>
           <span className={styles.itemCount}>{unscheduledItems.length} unscheduled</span>
           <button
@@ -63,7 +62,7 @@ export default function ContentInventory() {
           >
             <X size={16} />
           </button>
-        </div>
+        </div> */}
 
         {/* Search & Quick Add */}
         <div className={styles.searchRow}>
@@ -87,7 +86,7 @@ export default function ContentInventory() {
         </div>
 
         {/* Filter Chips */}
-        <div className={styles.filterChips}>
+        {/* <div className={styles.filterChips}>
           <button
             className={`${styles.chip} ${filterType === 'all' ? styles.activeChip : ''}`}
             onClick={() => setFilterType('all')}
@@ -115,7 +114,7 @@ export default function ContentInventory() {
             <Image size={11} />
             Images
           </button>
-        </div>
+        </div> */}
       </div>
 
       {/* Cards List */}

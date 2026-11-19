@@ -331,16 +331,6 @@ export default function App() {
         </div>
 
         <div className={styles.navActions}>
-          <a
-            href="http://localhost:5173"
-            target="_blank"
-            rel="noreferrer"
-            className={styles.logoutBtn}
-            style={{ textDecoration: 'none' }}
-          >
-            <ExternalLink size={15} />
-            <span>Open Frontend Studio (5173)</span>
-          </a>
           <button onClick={handleLogout} className={styles.logoutBtn}>
             <LogOut size={15} />
             <span>Logout</span>

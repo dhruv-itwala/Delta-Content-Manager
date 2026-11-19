@@ -89,9 +89,11 @@ export default function Sidebar() {
     <aside className={`${styles.sidebar} ${isSidebarCollapsed ? styles.collapsed : ''}`}>
       {/* App & Agency Branding */}
       <div className={styles.brandHeader}>
-        <div className={styles.logoBadge}>
-          <Sparkles size={20} className={styles.logoIcon} />
-        </div>
+        {!isSidebarCollapsed && (
+          <div className={styles.logoBadge}>
+            <Sparkles size={20} className={styles.logoIcon} />
+          </div>
+        )}
         {!isSidebarCollapsed && (
           <div className={styles.appTitle}>
             <span className={styles.studioName}>{agencyDisplayName}</span>
@@ -103,7 +105,7 @@ export default function Sidebar() {
           onClick={toggleSidebar}
           title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {isSidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          {isSidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={16} />}
         </button>
       </div>
 

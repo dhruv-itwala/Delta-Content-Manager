@@ -277,10 +277,8 @@ function BrandOnboardingPage() {
                     <InstagramIcon size={18} color="#fff" />
                   </div>
                   <div>
-                    <div className={styles.igFastFillTitle}>1-Click Auto-Fill from Instagram</div>
-                    <div className={styles.igFastFillSub}>
-                      Paste any public Instagram profile URL to automatically fetch Brand Name, Handle, Profile Photo, Tagline, and Bio.
-                    </div>
+                    <div className={styles.igFastFillTitle}>Auto-Fill from Instagram</div>
+                    
                   </div>
                 </div>
 
@@ -315,7 +313,7 @@ function BrandOnboardingPage() {
                     ) : (
                       <>
                         <Sparkles size={14} />
-                        <span>Auto-Fill</span>
+                        <span>Fetch</span>
                       </>
                     )}
                   </button>

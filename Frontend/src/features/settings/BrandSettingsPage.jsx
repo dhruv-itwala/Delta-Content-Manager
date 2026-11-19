@@ -274,9 +274,6 @@ export default function BrandSettingsPage() {
       <div className={styles.header}>
         <div className={styles.titleArea}>
           <h1 className={styles.title}>{brand.name} - Brand Settings</h1>
-          <p className={styles.subtitle}>
-            Manage brand profile, Google Sheet 2-way sync integration, and client workspace.
-          </p>
         </div>
 
         <div className={styles.headerActions}>
@@ -289,10 +286,18 @@ export default function BrandSettingsPage() {
             <Save size={16} />
             {isSaving ? 'Saving...' : 'Save Changes'}
           </button>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            onClick={handleDeleteBrand}
+          >
+            <Trash2 size={16} />
+            Delete Brand Workspace
+          </button>
         </div>
       </div>
 
-      <form onSubmit={handleSave}>
+      <form className={styles.formContainer} onSubmit={handleSave}>
         {/* CARD 1: Brand Profile */}
         <div className={styles.card}>
           <div className={styles.cardHeader}>
@@ -529,26 +534,6 @@ export default function BrandSettingsPage() {
               </a>
             )}
           </div>
-        </div>
-
-        {/* CARD 3: Delete Brand Workspace (Danger Zone) */}
-        <div className={`${styles.card} ${styles.dangerCard}`}>
-          <div className={styles.dangerHeader}>
-            <AlertTriangle size={20} className={styles.dangerIcon} />
-            <h2 className={styles.dangerTitle}>Delete Brand Workspace</h2>
-          </div>
-          <p className={styles.dangerText}>
-            Permanently delete <strong>{brand.name}</strong> from your agency. This will remove all
-            calendar schedules, deliverables records, and sheet sync links. This action cannot be undone.
-          </p>
-          <button
-            type="button"
-            className={styles.deleteBtn}
-            onClick={handleDeleteBrand}
-          >
-            <Trash2 size={16} />
-            Delete Brand Workspace
-          </button>
         </div>
       </form>
     </div>

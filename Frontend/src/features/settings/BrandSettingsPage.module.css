@@ -1,5 +1,5 @@
 .container {
-  max-width: 960px;
+  width: 100%;
   margin: 0 auto;
   padding: 2.5rem 1.5rem 5rem 1.5rem;
   color: var(--charcoal, #252824);
@@ -67,8 +67,16 @@
   cursor: not-allowed;
 }
 
+/* Form Styles */
+.formContainer{
+  display: flex;
+  flex-direction: row;
+  gap: 1.5rem;
+}
+
 /* Card Styles */
 .card {
+  width: 100%;
   background-color: #FFFFFF;
   border: 1px solid rgba(37, 40, 36, 0.1);
   border-radius: 14px;

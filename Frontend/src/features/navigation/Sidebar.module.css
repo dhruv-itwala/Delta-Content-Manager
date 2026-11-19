@@ -477,3 +477,143 @@
   color: #fff;
 }
 
+/* ==========================================================================
+   COLLAPSED SIDEBAR RULES (Prevents overflow of brandAvatar, userAvatar, logout)
+   ========================================================================== */
+
+.collapsed {
+  width: var(--sidebar-collapsed, 68px);
+}
+
+.collapsed .brandHeader {
+  padding: 0;
+  justify-content: center;
+}
+
+.collapsed .toggleBtn {
+  margin: 0 auto;
+  width: 34px;
+  height: 34px;
+}
+
+.collapsed .brandSwitcherContainer {
+  padding: 12px 6px;
+  display: flex;
+  justify-content: center;
+}
+
+.collapsed .brandSelectorBtn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+}
+
+.collapsed .brandAvatar,
+.collapsed .brandAvatarPlaceholder {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+
+.collapsed .noBrandBtn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collapsed .brandDropdownMenu {
+  position: absolute;
+  left: calc(100% + 8px);
+  right: auto;
+  top: 10px;
+  width: 260px;
+  z-index: 100;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.collapsed .navMenu {
+  padding: 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.collapsed .navItem {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0 auto 6px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+}
+
+.collapsed .navIcon {
+  margin: 0 auto;
+}
+
+.collapsed .sidebarFooter {
+  padding: 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.collapsed .userProfileCard {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.collapsed .userAvatar {
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.collapsed .logoutBtn {
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.collapsed .logoutBtn:hover {
+  color: #dc2626;
+  background-color: rgba(220, 38, 38, 0.12);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.collapsed .loginTriggerBtn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+

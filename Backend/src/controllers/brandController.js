@@ -2,7 +2,7 @@ import { Brand } from '../models/Brand.js';
 import { CalendarPlan } from '../models/CalendarPlan.js';
 import { Membership } from '../models/Membership.js';
 import { ContentItem } from '../models/ContentItem.js';
-import { ScheduleAssignment } from '../models/ScheduleAssignment.js';
+import { CalendarAssignment } from '../models/CalendarAssignment.js';
 
 export const getBrands = async (req, res) => {
   try {
@@ -114,7 +114,7 @@ export const deleteBrand = async (req, res) => {
     // Cascade delete plans, assignments, deliverables
     await CalendarPlan.deleteMany({ brandId: brand._id });
     await ContentItem.deleteMany({ brandId: brand._id });
-    await ScheduleAssignment.deleteMany({ brandId: brand._id });
+    await CalendarAssignment.deleteMany({ brandId: brand._id });
 
     res.status(200).json({ success: true, message: `Brand "${brand.name}" deleted successfully.` });
   } catch (error) {
