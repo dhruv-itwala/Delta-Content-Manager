@@ -147,36 +147,49 @@ router.post('/sheets/test-connection', async (req, res) => {
 router.post('/sheets/write', async (req, res) => {
   try {
     const { brandId, sheetUrl, serviceAccount, serviceAccountJson, googleServiceAccountJson, tabName, assignments, brandName } = req.body;
-    if (!sheetUrl) {
-      return res.status(400).json({ message: 'Google Sheet URL is required.' });
-    }
-
+    let sUrl = sheetUrl;
     let saCreds = serviceAccount || serviceAccountJson || googleServiceAccountJson;
     let bName = brandName || 'Brand';
+    let brandDoc = null;
 
     if (brandId) {
       const query = mongoose.Types.ObjectId.isValid(brandId)
         ? { $or: [{ _id: brandId }, { slug: brandId }, { handle: brandId }] }
         : { $or: [{ slug: brandId }, { handle: brandId }] };
-      const brand = await Brand.findOne(query);
-      if (brand) {
-        if (!saCreds && brand.googleServiceAccountJson) {
-          saCreds = brand.googleServiceAccountJson;
+      brandDoc = await Brand.findOne(query);
+      if (brandDoc) {
+        if (!sUrl && brandDoc.googleSheetLink) sUrl = brandDoc.googleSheetLink;
+        if (!saCreds && brandDoc.googleServiceAccountJson) {
+          saCreds = brandDoc.googleServiceAccountJson;
         }
-        bName = brand.name;
+        bName = brandDoc.name;
       }
     }
 
+    if (!sUrl) {
+      return res.status(400).json({ message: 'Google Sheet URL is required.' });
+    }
+
+    let finalAssignments = assignments || [];
+    // If assignments is empty, load all scheduled assignments for this brand from MongoDB
+    if ((!finalAssignments || finalAssignments.length === 0) && brandDoc) {
+      finalAssignments = await CalendarAssignment.find({
+        $or: [{ brandId: brandDoc._id }, { brandId: brandDoc._id.toString() }, { brandId: brandDoc.slug }],
+      })
+        .populate('contentItemId')
+        .sort({ scheduledDate: 1, sequencePosition: 1 });
+    }
+
     const result = await googleService.writeToGoogleSheet({
-      sheetUrl,
+      sheetUrl: sUrl,
       serviceAccount: saCreds,
       tabName: tabName || 'Content Schedule',
-      assignments: assignments || [],
+      assignments: finalAssignments,
       brandName: bName,
     });
 
-    if (brandId && mongoose.Types.ObjectId.isValid(brandId)) {
-      await Brand.findByIdAndUpdate(brandId, {
+    if (brandDoc) {
+      await Brand.findByIdAndUpdate(brandDoc._id, {
         lastUpdatedSheetAt: new Date(),
         sheetSyncStatus: 'synced',
       });

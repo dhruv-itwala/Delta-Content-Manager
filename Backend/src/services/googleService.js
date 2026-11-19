@@ -168,9 +168,26 @@ export const googleService = {
     // 1. Inspect existing sheets in the spreadsheet
     const meta = await sheets.spreadsheets.get({ spreadsheetId });
     const existingSheets = meta.data.sheets || [];
-    const targetSheet = existingSheets.find(
+
+    // Find matching tab:
+    // A. Exact case-insensitive match on tabName
+    let targetSheet = existingSheets.find(
       (s) => s.properties.title.toLowerCase() === tabName.toLowerCase()
     );
+
+    // B. Substring match (e.g. tabName is "November 2026" and tab is "November" or vice versa)
+    if (!targetSheet) {
+      const lowerTab = tabName.toLowerCase();
+      targetSheet = existingSheets.find((s) => {
+        const titleLower = s.properties.title.toLowerCase();
+        return titleLower.includes(lowerTab) || lowerTab.includes(titleLower);
+      });
+    }
+
+    // C. If the spreadsheet only has 1 tab (e.g. "Sheet1" or primary tab), write to that tab directly
+    if (!targetSheet && existingSheets.length === 1) {
+      targetSheet = existingSheets[0];
+    }
 
     let sheetId = null;
     let actualTabName = tabName;
@@ -203,10 +220,10 @@ export const googleService = {
       range: `'${actualTabName}'!A1:Z`,
     });
 
-    // 4. Write all rows (date | day | content type | link | caption | hashtags)
+    // 4. Write all rows (date | day | title | content type | link | caption | hashtags | deliverableId)
     const updateRes = await sheets.spreadsheets.values.update({
       spreadsheetId,
-      range: `'${actualTabName}'!A1:F${grid.length}`,
+      range: `'${actualTabName}'!A1`,
       valueInputOption: 'USER_ENTERED',
       requestBody: {
         values: grid,
@@ -214,6 +231,7 @@ export const googleService = {
     });
 
     // 5. Polish formatting (bold indigo header + auto-resize columns)
+    const numCols = grid[0] ? grid[0].length : 8;
     try {
       if (sheetId !== null) {
         await sheets.spreadsheets.batchUpdate({
@@ -227,7 +245,7 @@ export const googleService = {
                     startRowIndex: 0,
                     endRowIndex: 1,
                     startColumnIndex: 0,
-                    endColumnIndex: 6,
+                    endColumnIndex: numCols,
                   },
                   cell: {
                     userEnteredFormat: {
@@ -247,7 +265,7 @@ export const googleService = {
                     sheetId,
                     dimension: 'COLUMNS',
                     startIndex: 0,
-                    endIndex: 6,
+                    endIndex: numCols,
                   },
                 },
               },
@@ -376,15 +394,18 @@ export const googleService = {
     const headers = [
       'date',
       'day',
+      'title',
       'content type',
       'Link (google drive link)',
       'caption',
       'Hashtags',
+      'deliverableId',
     ];
 
     const rows = assignments.map((item) => {
       const ci = item.contentItemId || item;
       const mediaUrl = ci.media?.[0]?.url || item.rawLink || '';
+      const deliverableId = ci._id || ci.id || '';
 
       let formatLabel = 'Single Image Post';
       if (ci.contentType === 'reel') formatLabel = 'Instagram Reel';
@@ -404,10 +425,12 @@ export const googleService = {
       return [
         scheduledDate,
         dayName,
+        ci.title || '',
         formatLabel,
         mediaUrl,
         ci.caption || '',
         tags,
+        deliverableId ? String(deliverableId) : '',
       ];
     });
 
@@ -781,6 +804,8 @@ function doPost(e) {
     const headers = rows[0].map((h) => String(h || '').trim().toLowerCase());
     const dateIdx = headers.findIndex((h) => h.includes('date'));
     const dayIdx = headers.findIndex((h) => h.includes('day'));
+    const titleIdx = headers.findIndex((h) => h.includes('title') || h.includes('topic') || h.includes('name'));
+    const idIdx = headers.findIndex((h) => h.includes('deliverable') || h.includes('itemid') || h === 'id');
     const typeIdx = headers.findIndex((h) => h.includes('content') || h.includes('type') || h.includes('format'));
     const linkIdx = headers.findIndex((h) => h.includes('link') || h.includes('drive') || h.includes('url'));
     const captionIdx = headers.findIndex((h) => h.includes('caption') || h.includes('text') || h.includes('copy'));
@@ -800,13 +825,15 @@ function doPost(e) {
 
       const rawDate = dateIdx >= 0 ? cleanCell(row[dateIdx]) : '';
       const rawDay = dayIdx >= 0 ? cleanCell(row[dayIdx]) : '';
+      const rawTitle = titleIdx >= 0 ? cleanCell(row[titleIdx]) : '';
+      const rawId = idIdx >= 0 ? cleanCell(row[idIdx]) : '';
       const rawType = typeIdx >= 0 ? cleanCell(row[typeIdx]).toLowerCase() : 'single';
       const rawLink = linkIdx >= 0 ? cleanCell(row[linkIdx]) : '';
       const rawCaption = captionIdx >= 0 ? cleanCell(row[captionIdx]) : '';
       const rawTags = tagsIdx >= 0 ? cleanCell(row[tagsIdx]) : '';
 
-      // Skip blank or ghost rows (must have at least a caption, drive link, or scheduled date)
-      if (!rawCaption && !rawLink && !rawDate) {
+      // Skip blank or ghost rows (must have at least a caption, drive link, title, or scheduled date)
+      if (!rawCaption && !rawLink && !rawDate && !rawTitle) {
         continue;
       }
 
@@ -831,8 +858,8 @@ function doPost(e) {
         : [];
 
       // Generate clean, readable title
-      let title = '';
-      if (rawCaption) {
+      let title = rawTitle;
+      if (!title && rawCaption) {
         title = rawCaption.split('\n')[0].substring(0, 50).trim();
       }
       if (!title || title === 'undefined') {
@@ -841,6 +868,7 @@ function doPost(e) {
       }
 
       items.push({
+        deliverableId: rawId,
         title,
         scheduledDate: rawDate,
         day: rawDay,
@@ -849,7 +877,7 @@ function doPost(e) {
         hashtags,
         mediaUrl,
         rawLink,
-        status: rawDate ? 'scheduled' : 'ready',
+        status: rawDate ? 'assigned' : 'unassigned',
       });
     }
 

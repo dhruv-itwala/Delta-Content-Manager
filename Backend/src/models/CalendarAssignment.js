@@ -37,7 +37,7 @@ const calendarAssignmentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['assigned', 'unassigned'],
+      enum: ['assigned', 'unassigned', 'scheduled', 'ready'],
       default: 'assigned',
     },
   },

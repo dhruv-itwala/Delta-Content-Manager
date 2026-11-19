@@ -7,8 +7,9 @@ import styles from './Calendar.module.css';
 function TodayMedia({ item }) {
   const [imgError, setImgError] = useState(false);
   const coverMedia = item.media?.find((m) => m.isCover) || item.media?.[0];
-  const mediaInfo = resolveMediaInfo(coverMedia?.url, item.contentType);
-  const thumbSrc = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : coverMedia?.url);
+  const rawUrl = coverMedia?.url || item.coverImage || item.mediaUrl || '';
+  const mediaInfo = resolveMediaInfo(rawUrl, item.contentType);
+  const thumbSrc = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : '');
   const hasValidThumb = thumbSrc && thumbSrc !== 'undefined' && !imgError;
 
   return hasValidThumb ? (
@@ -17,6 +18,14 @@ function TodayMedia({ item }) {
       alt={item.title}
       className={styles.timelineImg}
       onError={() => setImgError(true)}
+    />
+  ) : mediaInfo.isVideo && (mediaInfo.directUrl || rawUrl) ? (
+    <video
+      src={`${mediaInfo.directUrl || rawUrl}#t=0.001`}
+      className={styles.timelineImg}
+      preload="metadata"
+      muted
+      playsInline
     />
   ) : item.contentType === 'reel' ? (
     <div className={styles.timelineReelPlaceholder}>

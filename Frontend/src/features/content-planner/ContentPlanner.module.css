@@ -16,7 +16,7 @@
 
 /* Instagram Feed Panel (35% width recommendation from architecture spec) */
 .feedColumn {
-  width: 35%;
+  width: 25%;
   min-width: 380px;
   max-width: 480px;
   height: 100%;

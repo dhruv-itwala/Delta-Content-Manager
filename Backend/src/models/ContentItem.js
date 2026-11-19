@@ -52,7 +52,7 @@ const contentItemSchema = new mongoose.Schema(
     hashtags: [{ type: String, trim: true }],
     status: {
       type: String,
-      enum: ['unassigned', 'assigned'],
+      enum: ['unassigned', 'assigned', 'ready', 'scheduled'],
       default: 'unassigned',
       index: true,
     },

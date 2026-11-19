@@ -262,95 +262,202 @@ export const usePlannerStore = create(
               return hasTitle || hasCaption || hasMedia || hasDate;
             });
 
-            // Find existing scheduled items for this brand & month to replace and prevent duplicate accumulation
-            const currentAssignments = get().assignments;
-            const existingSyncedIds = new Set(
-              currentAssignments
-                .filter((a) => {
-                  if (a.brandId !== brand.id) return false;
-                  if (!a.scheduledDate) return false;
-                  const d = new Date(a.scheduledDate);
-                  return d.getMonth() === month && d.getFullYear() === year;
-                })
-                .map((a) => a.contentItemId)
-            );
+            const currentAssignments = [...get().assignments];
+            const currentContentItems = [...get().contentItems];
 
-            const keepAssignments = currentAssignments.filter((a) => {
-              if (a.brandId !== brand.id) return true;
-              if (!a.scheduledDate) return true;
-              const d = new Date(a.scheduledDate);
-              return d.getMonth() !== month || d.getFullYear() !== year;
-            });
+            const updatedContentItems = [...currentContentItems];
+            const updatedAssignments = [...currentAssignments];
 
-            // Clean up old synced items & corrupt ghost items to keep contentItems lean
-            const keepContentItems = get().contentItems.filter((ci) => {
-              if (existingSyncedIds.has(ci.id)) return false;
-              if (!ci.title || ci.title === 'undefined' || ci.title === 'null') return false;
-              return true;
-            });
+            for (let idx = 0; idx < validRows.length; idx++) {
+              const row = validRows[idx];
 
-            // Create deliverables and assignments from spreadsheet rows
-            const newContentItems = [];
-            const newAssignments = [];
-            let pos = 1;
+              // 1. Check if deliverable already exists
+              let matchIdx = -1;
 
-            for (const row of validRows) {
-              const itemId = `item_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-              const cleanTitle =
-                row.title && row.title !== 'undefined' && row.title !== 'null'
-                  ? row.title
-                  : `Post ${row.scheduledDate || pos}`;
-              const cleanCaption =
-                row.caption && row.caption !== 'undefined' && row.caption !== 'null'
-                  ? row.caption
-                  : '';
-              const cleanMediaUrl =
-                row.mediaUrl && row.mediaUrl !== 'undefined' && row.mediaUrl !== 'null'
-                  ? row.mediaUrl
-                  : '';
-
-              const item = {
-                id: itemId,
-                organizationId: brand.organizationId || state.activeOrgId,
-                brandId: brand.id,
-                calendarPlanId: targetPlan.id,
-                month,
-                year,
-                title: cleanTitle,
-                contentType: row.contentType || 'single',
-                status: 'ready', // All imported deliverables start as ready; scheduling is strictly manual
-                suggestedDate: row.scheduledDate || null,
-                platform: 'instagram',
-                caption: cleanCaption,
-                hashtags: row.hashtags || [],
-                media: cleanMediaUrl
-                  ? [{ url: cleanMediaUrl, type: 'image', isCover: true }]
-                  : [],
-                createdAt: new Date().toISOString(),
-              };
-
-              try {
-                const res = await api.content.create(item);
-                if (res.data?.data) {
-                  item.id = res.data.data._id || item.id;
-                  item._id = res.data.data._id;
-                }
-              } catch (e) {
-                console.warn('[Sync Item Backend Save Notice]', e.message);
+              // A. Match by exact deliverableId if present
+              if (row.deliverableId) {
+                matchIdx = updatedContentItems.findIndex(
+                  (ci) => String(ci._id || ci.id) === String(row.deliverableId)
+                );
               }
 
-              newContentItems.push(item);
+              // B. Match by Google Drive URL if present
+              if (matchIdx < 0 && (row.mediaUrl || row.rawLink)) {
+                const targetLink = row.mediaUrl || row.rawLink;
+                matchIdx = updatedContentItems.findIndex(
+                  (ci) =>
+                    ci.rawLink === targetLink ||
+                    ci.media?.some((m) => m.url === targetLink)
+                );
+              }
+
+              // C. Match by existing assignment on scheduledDate for this brand & month
+              if (matchIdx < 0 && row.scheduledDate) {
+                const existingAssignment = currentAssignments.find((a) => {
+                  const matchBrand =
+                    a.brandId === brand.id ||
+                    a.brandId === brand.id?.toString() ||
+                    a.brandId === brand._id;
+                  return matchBrand && a.scheduledDate === row.scheduledDate;
+                });
+                if (existingAssignment) {
+                  const targetCId = String(
+                    existingAssignment.contentItemId?._id || existingAssignment.contentItemId
+                  );
+                  matchIdx = updatedContentItems.findIndex(
+                    (ci) => String(ci._id || ci.id) === targetCId
+                  );
+                }
+              }
+
+              // D. Match by exact title if not a synthetic ghost name
+              if (
+                matchIdx < 0 &&
+                row.title &&
+                !/^(Reel|Post|Carousel)\s+\d{4}-\d{2}-\d{2}/i.test(row.title)
+              ) {
+                matchIdx = updatedContentItems.findIndex((ci) => {
+                  const matchBrand =
+                    ci.brandId === brand.id ||
+                    ci.brandId === brand.id?.toString() ||
+                    ci.brandId === brand._id;
+                  return (
+                    matchBrand &&
+                    ci.title?.trim().toLowerCase() === row.title.trim().toLowerCase()
+                  );
+                });
+              }
+
+              if (matchIdx >= 0) {
+                // Existing deliverable found: Update in-place without duplicating
+                const existingItem = updatedContentItems[matchIdx];
+                const isAssigned = Boolean(row.scheduledDate);
+                const updatedItem = {
+                  ...existingItem,
+                  status: isAssigned ? 'assigned' : 'unassigned',
+                  ...(row.caption ? { caption: row.caption } : {}),
+                  ...(row.hashtags?.length ? { hashtags: row.hashtags } : {}),
+                };
+                updatedContentItems[matchIdx] = updatedItem;
+
+                // Ensure assignment exists if date is specified
+                if (row.scheduledDate) {
+                  const itemIdStr = String(existingItem._id || existingItem.id);
+                  const assignIdx = updatedAssignments.findIndex((a) => {
+                    const matchBrand =
+                      a.brandId === brand.id ||
+                      a.brandId === brand.id?.toString() ||
+                      a.brandId === brand._id;
+                    const aCId = String(a.contentItemId?._id || a.contentItemId);
+                    return matchBrand && (aCId === itemIdStr || a.scheduledDate === row.scheduledDate);
+                  });
+
+                  if (assignIdx >= 0) {
+                    updatedAssignments[assignIdx] = {
+                      ...updatedAssignments[assignIdx],
+                      contentItemId: updatedItem,
+                      scheduledDate: row.scheduledDate,
+                      status: 'assigned',
+                    };
+                  } else {
+                    const newAssign = {
+                      id: `assign_${Date.now()}_${idx}`,
+                      organizationId: brand.organizationId || state.activeOrgId,
+                      brandId: brand.id,
+                      calendarPlanId: targetPlan.id,
+                      contentItemId: updatedItem,
+                      scheduledDate: row.scheduledDate,
+                      publishTime: '12:00',
+                      sequencePosition: updatedAssignments.length + 1,
+                      status: 'assigned',
+                    };
+                    updatedAssignments.push(newAssign);
+                  }
+                }
+              } else {
+                // Truly new item created externally in Google Sheet
+                const itemId =
+                  row.deliverableId || `item_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+                const isAssigned = Boolean(row.scheduledDate);
+                const newItem = {
+                  id: itemId,
+                  organizationId: brand.organizationId || state.activeOrgId,
+                  brandId: brand.id,
+                  calendarPlanId: targetPlan.id,
+                  month,
+                  year,
+                  title: row.title || `Post ${idx + 1}`,
+                  contentType: row.contentType || 'single',
+                  status: isAssigned ? 'assigned' : 'unassigned',
+                  suggestedDate: row.scheduledDate || null,
+                  platform: 'instagram',
+                  caption: row.caption || '',
+                  hashtags: row.hashtags || [],
+                  media: row.mediaUrl
+                    ? [{ url: row.mediaUrl, type: row.contentType === 'reel' ? 'video' : 'image', isCover: true }]
+                    : [],
+                  createdAt: new Date().toISOString(),
+                };
+
+                try {
+                  const res = await api.content.create(newItem);
+                  if (res.data?.data?._id) {
+                    newItem.id = res.data.data._id;
+                    newItem._id = res.data.data._id;
+                  }
+                } catch (e) {
+                  console.warn('[Sync Item Backend Notice]', e.message);
+                }
+
+                updatedContentItems.push(newItem);
+
+                if (row.scheduledDate) {
+                  const newAssign = {
+                    id: `assign_${Date.now()}_${idx}`,
+                    organizationId: brand.organizationId || state.activeOrgId,
+                    brandId: brand.id,
+                    calendarPlanId: targetPlan.id,
+                    contentItemId: newItem,
+                    scheduledDate: row.scheduledDate,
+                    publishTime: '12:00',
+                    sequencePosition: updatedAssignments.length + 1,
+                    status: 'assigned',
+                  };
+                  try {
+                    await api.assignments.schedule({
+                      ...newAssign,
+                      contentItemId: newItem._id || newItem.id,
+                    });
+                  } catch (e) {}
+                  updatedAssignments.push(newAssign);
+                }
+              }
             }
 
+            // Purge corrupt synthetic ghost duplicates (e.g. "Reel 2026-11-20") if real items exist
+            const hasRealTitledItems = updatedContentItems.some(
+              (ci) => !/^(Reel|Post|Carousel)\s+\d{4}-\d{2}-\d{2}/i.test(ci.title)
+            );
+            const cleanedContentItems = hasRealTitledItems
+              ? updatedContentItems.filter((ci) => {
+                  const isGhost = /^(Reel|Post|Carousel)\s+\d{4}-\d{2}-\d{2}/i.test(ci.title);
+                  if (isGhost) {
+                    // Try to delete ghost item in background from MongoDB
+                    if (ci._id) api.content.delete(ci._id).catch(() => {});
+                    return false;
+                  }
+                  return true;
+                })
+              : updatedContentItems;
+
             // Deduplicate items in store by ID and title
-            const mergedItems = [...newContentItems, ...keepContentItems];
             const seenIds = new Set();
             const seenTitles = new Set();
             const dedupedContentItems = [];
 
-            for (const it of mergedItems) {
+            for (const it of cleanedContentItems) {
               const idStr = String(it._id || it.id);
-              const titleKey = `${it.brandId}_${it.month}_${it.year}_${it.title}`;
+              const titleKey = `${it.brandId}_${it.month}_${it.year}_${it.title?.trim().toLowerCase()}`;
               if (!seenIds.has(idStr) && !seenTitles.has(titleKey)) {
                 seenIds.add(idStr);
                 seenTitles.add(titleKey);
@@ -358,11 +465,23 @@ export const usePlannerStore = create(
               }
             }
 
+            // Deduplicate assignments by contentItemId and scheduledDate
+            const seenAssignDates = new Set();
+            const dedupedAssignments = [];
+            for (const a of updatedAssignments) {
+              const cId = String(a.contentItemId?._id || a.contentItemId || '');
+              const key = `${a.brandId}_${a.scheduledDate}_${cId}`;
+              if (!seenAssignDates.has(key)) {
+                seenAssignDates.add(key);
+                dedupedAssignments.push(a);
+              }
+            }
+
             set((prev) => ({
               contentItems: dedupedContentItems,
-              assignments: keepAssignments,
+              assignments: dedupedAssignments,
               brands: prev.brands.map((b) =>
-                b.id === brand.id
+                b.id === brand.id || b._id === brand.id
                   ? {
                       ...b,
                       lastSyncedFromSheetAt: new Date().toISOString(),
@@ -371,7 +490,7 @@ export const usePlannerStore = create(
                   : b
               ),
               isAutoSyncing: false,
-              autoSyncStatus: `🟢 Auto-synced ${validRows.length} posts from Google Sheet tab "${tabName}"!`,
+              autoSyncStatus: `🟢 Auto-synced ${validRows.length} posts with Google Sheet tab "${tabName}"!`,
             }));
           } else {
             set({
@@ -395,7 +514,9 @@ export const usePlannerStore = create(
       pushToGoogleSheet: async (targetBrandId = null, forcedTab = null) => {
         const state = get();
         const brandId = targetBrandId || state.activeBrandId;
-        const brand = state.brands.find((b) => b.id === brandId || b._id === brandId);
+        const brand =
+          state.brands.find((b) => b.id === brandId || b._id === brandId || b.slug === brandId) ||
+          state.getActiveBrand();
         if (!brand || !brand.googleSheetLink) return null;
 
         set({ isPushingToSheet: true });
@@ -404,33 +525,43 @@ export const usePlannerStore = create(
           'January', 'February', 'March', 'April', 'May', 'June',
           'July', 'August', 'September', 'October', 'November', 'December'
         ];
-        const month = state.currentDate.getMonth();
-        const year = state.currentDate.getFullYear();
+        const month = state.currentDate ? state.currentDate.getMonth() : new Date().getMonth();
+        const year = state.currentDate ? state.currentDate.getFullYear() : new Date().getFullYear();
         const tabName = forcedTab || `${monthNames[month]} ${year}`;
 
-        // Get brand assignments for active month
-        const brandAssignments = state.assignments
+        const brandIdStr = String(brand._id || brand.id || '');
+        const activeBrandIdStr = String(state.activeBrandId || '');
+
+        // Map all scheduled assignments for this brand
+        const allBrandAssignments = state.assignments
           .filter((a) => {
-            const matchBrand =
-              a.brandId === brand.id ||
-              a.brandId === brand.id?.toString() ||
-              a.brandId === brand._id ||
-              a.brandId === brand._id?.toString();
-            if (!matchBrand) return false;
-            if (!a.scheduledDate) return false;
-            const d = new Date(a.scheduledDate);
-            return d.getMonth() === month && d.getFullYear() === year;
+            const aBrandStr = String(a.brandId?._id || a.brandId || '');
+            const matchBrand = !aBrandStr || aBrandStr === brandIdStr || aBrandStr === activeBrandIdStr;
+            return matchBrand && a.scheduledDate;
           })
           .map((a) => {
             const cId = String(a.contentItemId?._id || a.contentItemId || '');
             const item =
               state.contentItems.find((ci) => String(ci._id || ci.id) === cId) ||
-              (typeof a.contentItemId === 'object' ? a.contentItemId : {});
+              (typeof a.contentItemId === 'object' && a.contentItemId?.title ? a.contentItemId : { title: 'Post' });
             return {
               scheduledDate: a.scheduledDate,
               contentItemId: item,
             };
           });
+
+        // Prefer month-scoped assignments, fallback to all brand assignments
+        const monthAssignments = allBrandAssignments.filter((a) => {
+          const parts = (a.scheduledDate || '').split('-');
+          if (parts.length >= 2) {
+            const aY = parseInt(parts[0], 10);
+            const aM = parseInt(parts[1], 10) - 1;
+            return aM === month && aY === year;
+          }
+          return false;
+        });
+
+        const assignmentsToSend = monthAssignments.length > 0 ? monthAssignments : allBrandAssignments;
 
         try {
           const res = await api.google.write({
@@ -438,7 +569,7 @@ export const usePlannerStore = create(
             sheetUrl: brand.googleSheetLink,
             serviceAccount: brand.googleServiceAccountJson,
             tabName,
-            assignments: brandAssignments,
+            assignments: assignmentsToSend,
             brandName: brand.name,
           });
 
@@ -448,7 +579,7 @@ export const usePlannerStore = create(
               isPushingToSheet: false,
               lastSheetPushResult: json.data,
               brands: prev.brands.map((b) =>
-                b.id === brand.id || b._id === brand.id
+                b.id === brand.id || b._id === brand.id || b.slug === brand.id
                   ? {
                       ...b,
                       lastUpdatedSheetAt: new Date().toISOString(),
@@ -460,12 +591,12 @@ export const usePlannerStore = create(
             return json.data;
           } else {
             set({ isPushingToSheet: false });
-            return null;
+            throw new Error(json?.message || 'Failed to update Google Sheet.');
           }
         } catch (err) {
           console.warn('[Real-Time Push To Google Sheet Notice]', err.message);
           set({ isPushingToSheet: false });
-          return null;
+          throw err;
         }
       },
 
@@ -476,7 +607,9 @@ export const usePlannerStore = create(
         if (brand?.googleSheetLink) {
           if (window._autoPushTimeout) clearTimeout(window._autoPushTimeout);
           window._autoPushTimeout = setTimeout(() => {
-            get().pushToGoogleSheet();
+            get().pushToGoogleSheet().catch((e) => {
+              console.warn('[Auto-Push Debounce Error]', e.message);
+            });
           }, 400);
         }
       },
@@ -983,7 +1116,7 @@ export const usePlannerStore = create(
             ...(savedAssignment || {}),
             scheduledDate: dateStr,
             publishTime,
-            status: 'scheduled',
+            status: 'assigned',
           };
           set({ assignments: updated });
         } else {
@@ -996,14 +1129,14 @@ export const usePlannerStore = create(
             scheduledDate: dateStr,
             publishTime,
             sequencePosition: brandAssignments.length + 1,
-            status: 'scheduled',
+            status: 'assigned',
           };
 
           set((s) => ({
             assignments: [...s.assignments, newAssignment],
             contentItems: s.contentItems.map((item) =>
-              item.id === contentItemId || item._id === contentItemId
-                ? { ...item, status: 'scheduled' }
+              String(item.id || item._id) === String(contentItemId)
+                ? { ...item, status: 'assigned' }
                 : item
             ),
           }));
@@ -1054,12 +1187,13 @@ export const usePlannerStore = create(
             return a;
           });
 
+          const targetContentId = String(assignment?.contentItemId?._id || assignment?.contentItemId || '');
+
           return {
             assignments: reindexed,
             contentItems: state.contentItems.map((item) =>
-              (item.id === assignment?.contentItemId || item._id === assignment?.contentItemId) &&
-              item.status === 'scheduled'
-                ? { ...item, status: 'ready' }
+              String(item._id || item.id) === targetContentId
+                ? { ...item, status: 'unassigned' }
                 : item
             ),
           };
@@ -1124,7 +1258,7 @@ export const usePlannerStore = create(
           const matchDate = a.scheduledDate && a.scheduledDate.startsWith(monthPrefix);
           if (!matchBrand || !matchDate) return false;
 
-          const cId = (a.contentItemId?._id || a.contentItemId || '').toString();
+          const cId = String(a.contentItemId?._id || a.contentItemId || '');
           if (seenScheduledContent.has(cId)) return false;
           seenScheduledContent.add(cId);
           return true;
@@ -1132,12 +1266,12 @@ export const usePlannerStore = create(
 
         return brandAssignments
           .map((assignment) => {
-            const item = state.contentItems.find(
-              (ci) =>
-                ci.id === assignment.contentItemId ||
-                ci._id === assignment.contentItemId ||
-                ci.id === assignment.contentItemId?._id
-            );
+            const cId = String(assignment.contentItemId?._id || assignment.contentItemId || '');
+            const item =
+              state.contentItems.find((ci) => String(ci._id || ci.id) === cId) ||
+              (typeof assignment.contentItemId === 'object' && assignment.contentItemId?.title
+                ? assignment.contentItemId
+                : null);
             if (!item) return null;
             return {
               ...item,
@@ -1185,13 +1319,13 @@ export const usePlannerStore = create(
                   a.brandId?._id === state.activeBrandId) &&
                 a.scheduledDate
             )
-            .map((a) => (a.contentItemId?._id || a.contentItemId || '').toString())
+            .map((a) => String(a.contentItemId?._id || a.contentItemId || ''))
         );
 
         const seenUnscheduledKeys = new Set();
         return state.contentItems.filter((item) => {
-          const itemBrandId = (item.brandId?._id || item.brandId || '').toString();
-          const targetBrandId = (state.activeBrandId?._id || state.activeBrandId || '').toString();
+          const itemBrandId = String(item.brandId?._id || item.brandId || '');
+          const targetBrandId = String(state.activeBrandId?._id || state.activeBrandId || '');
           if (itemBrandId !== targetBrandId) return false;
 
           // Scope deliverables strictly to the currently selected month and year
@@ -1201,14 +1335,21 @@ export const usePlannerStore = create(
 
           // Filter out corrupt ghost items with missing or literal 'undefined' titles
           if (!item.title || item.title === 'undefined' || item.title === 'null') return false;
+
           // Filter out items already assigned in calendar
-          const itemIdStr = (item._id || item.id || '').toString();
+          const itemIdStr = String(item._id || item.id || '');
           if (allScheduledItemIds.has(itemIdStr)) return false;
-          // Filter out items explicitly marked scheduled
-          if (item.status === 'scheduled') return false;
+
+          // Filter out items explicitly marked assigned or scheduled
+          if (item.status === 'assigned' || item.status === 'scheduled') return false;
+
+          // Filter out synthetic ghost duplicates e.g. "Reel 2026-11-20" if real items exist
+          if (/^(Reel|Post|Carousel)\s+\d{4}-\d{2}-\d{2}/i.test(item.title)) {
+            return false;
+          }
 
           // Deduplicate identical items in tray
-          const dedupeKey = `${item.title}_${item.contentType}_${item.suggestedDate || ''}`;
+          const dedupeKey = `${item.title}_${item.contentType}`;
           if (seenUnscheduledKeys.has(itemIdStr) || seenUnscheduledKeys.has(dedupeKey)) return false;
           seenUnscheduledKeys.add(itemIdStr);
           seenUnscheduledKeys.add(dedupeKey);

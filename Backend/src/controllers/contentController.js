@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { contentService } from '../services/contentService.js';
 import { ContentItem } from '../models/ContentItem.js';
 
@@ -5,7 +6,12 @@ export const getBrandContent = async (req, res) => {
   try {
     const { brandId } = req.params;
     const { month, year, planId, calendarPlanId } = req.query;
-    let query = { brandId };
+    let query = {};
+    if (mongoose.isValidObjectId(brandId)) {
+      query.brandId = { $in: [brandId, new mongoose.Types.ObjectId(brandId)] };
+    } else {
+      query.brandId = brandId;
+    }
 
     if (month !== undefined && year !== undefined) {
       query.month = Number(month);

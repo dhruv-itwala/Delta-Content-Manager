@@ -17,7 +17,7 @@ export const calendarService = {
     if (assignment) {
       assignment.scheduledDate = scheduledDate;
       assignment.publishTime = publishTime;
-      assignment.status = 'scheduled';
+      assignment.status = 'assigned';
       await assignment.save();
     } else {
       // Find count of existing assignments to set sequence position
@@ -30,12 +30,12 @@ export const calendarService = {
         scheduledDate,
         publishTime,
         sequencePosition: count + 1,
-        status: 'scheduled',
+        status: 'assigned',
       });
     }
 
-    // Update content item status if it was draft
-    await ContentItem.findByIdAndUpdate(contentItemId, { status: 'scheduled' });
+    // Update content item status to assigned
+    await ContentItem.findByIdAndUpdate(contentItemId, { status: 'assigned' });
 
     if (userId) {
       try {
@@ -103,8 +103,8 @@ export const calendarService = {
       await remaining[i].save();
     }
 
-    // Update content item status back to ready
-    await ContentItem.findByIdAndUpdate(contentItemId, { status: 'ready' });
+    // Update content item status back to unassigned
+    await ContentItem.findByIdAndUpdate(contentItemId, { status: 'unassigned' });
 
     if (userId) {
       try {

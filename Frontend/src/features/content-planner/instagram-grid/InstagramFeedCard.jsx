@@ -15,10 +15,11 @@ export default function InstagramFeedCard({
 }) {
   const { assignment } = item;
   const coverMedia = item.media?.find((m) => m.isCover) || item.media?.[0];
+  const rawUrl = coverMedia?.url || item.coverImage || item.mediaUrl || '';
   const [imgError, setImgError] = useState(false);
 
-  const mediaInfo = resolveMediaInfo(coverMedia?.url, item.contentType);
-  const thumbSrc = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : coverMedia?.url);
+  const mediaInfo = resolveMediaInfo(rawUrl, item.contentType);
+  const thumbSrc = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : '');
 
   const {
     attributes,
@@ -82,6 +83,21 @@ export default function InstagramFeedCard({
               <Copy size={10} /> 1/3
             </div>
           )}
+        </>
+      ) : mediaInfo.isVideo && (mediaInfo.directUrl || rawUrl) ? (
+        <>
+          <video
+            src={`${mediaInfo.directUrl || rawUrl}#t=0.001`}
+            className={styles.feedCardImg}
+            preload="metadata"
+            muted
+            playsInline
+          />
+          <div className={styles.reelCenterPlay}>
+            <div className={styles.reelPlayCircle}>
+              <Play size={16} fill="#fff" />
+            </div>
+          </div>
         </>
       ) : item.contentType === 'reel' ? (
         <div className={styles.reelFeedFallback}>

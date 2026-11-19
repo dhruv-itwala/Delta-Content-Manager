@@ -25,6 +25,59 @@ import { resolveMediaInfo } from '../../utils/mediaResolver';
 import toast from 'react-hot-toast';
 import styles from './DeliverablesPage.module.css';
 
+function DeliverableMediaPreview({ item }) {
+  const coverMedia = item.media?.find((m) => m.isCover) || item.media?.[0];
+  const rawUrl = coverMedia?.url || item.coverImage || item.mediaUrl || '';
+  const media = resolveMediaInfo(rawUrl, item.contentType);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (rawUrl) {
+    if (media.thumbnailUrl && !imgFailed) {
+      return (
+        <img
+          src={media.thumbnailUrl}
+          alt={item.title}
+          className={styles.mediaImage}
+          onError={() => setImgFailed(true)}
+        />
+      );
+    }
+    if (media.isVideo && (media.directUrl || rawUrl)) {
+      const vUrl = media.directUrl || rawUrl;
+      return (
+        <video
+          src={`${vUrl}#t=0.001`}
+          className={styles.mediaImage}
+          preload="metadata"
+          muted
+          playsInline
+        />
+      );
+    }
+    if (media.directUrl && !imgFailed) {
+      return (
+        <img
+          src={media.directUrl}
+          alt={item.title}
+          className={styles.mediaImage}
+          onError={() => setImgFailed(true)}
+        />
+      );
+    }
+  }
+
+  return (
+    <div className={styles.mediaPlaceholder}>
+      {item.contentType === 'reel' && <Film size={32} />}
+      {item.contentType === 'carousel' && <Copy size={32} />}
+      {(item.contentType === 'image' || item.contentType === 'single-image') && (
+        <ImageIcon size={32} />
+      )}
+      <span>{item.contentType?.toUpperCase()}</span>
+    </div>
+  );
+}
+
 export default function DeliverablesPage() {
   const { brandSlug } = useParams();
   const navigate = useNavigate();
@@ -38,6 +91,7 @@ export default function DeliverablesPage() {
     assignments,
     openEditor,
     deleteContentItem,
+    pushToGoogleSheet,
     autoSyncBrandSheet,
     cleanupCorruptItems,
     currentDate,
@@ -183,12 +237,14 @@ export default function DeliverablesPage() {
       return;
     }
     setIsSyncing(true);
-    const toastId = toast.loading('Syncing deliverables from Google Sheet...');
+    const toastId = toast.loading('Saving backup to Google Sheet...');
     try {
-      await autoSyncBrandSheet(brand.id);
-      toast.success('Deliverables synced successfully!', { id: toastId });
+      if (pushToGoogleSheet) {
+        await pushToGoogleSheet(brand.id);
+      }
+      toast.success('Google Sheet backup updated successfully!', { id: toastId });
     } catch (err) {
-      toast.error(err.message || 'Failed to sync Google Sheet', { id: toastId });
+      toast.error(err.message || 'Failed to update Google Sheet', { id: toastId });
     } finally {
       setIsSyncing(false);
     }
@@ -378,31 +434,11 @@ export default function DeliverablesPage() {
           {filteredItems.map((item) => {
             const scheduledDate = getScheduledDate(item.id);
             const isScheduled = Boolean(scheduledDate) || item.status === 'scheduled';
-            const media = resolveMediaInfo(item.coverImage || item.mediaUrl, item.contentType);
-            const displayMedia = media.thumbnailUrl || media.directUrl;
 
             return (
               <div key={item.id} className={styles.deliverableCard}>
                 <div className={styles.cardMediaPreview}>
-                  {displayMedia ? (
-                    <img
-                      src={displayMedia}
-                      alt={item.title}
-                      className={styles.mediaImage}
-                      onError={(e) => {
-                        e.target.style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    <div className={styles.mediaPlaceholder}>
-                      {item.contentType === 'reel' && <Film size={32} />}
-                      {item.contentType === 'carousel' && <Copy size={32} />}
-                      {(item.contentType === 'image' || item.contentType === 'single-image') && (
-                        <ImageIcon size={32} />
-                      )}
-                      <span>{item.contentType?.toUpperCase()}</span>
-                    </div>
-                  )}
+                  <DeliverableMediaPreview item={item} />
 
                   <div className={styles.typeBadge}>
                     {item.contentType === 'reel' && <Film size={11} />}

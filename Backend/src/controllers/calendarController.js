@@ -25,7 +25,13 @@ export const getAssignments = async (req, res) => {
   try {
     const { brandId, calendarPlanId, month, year } = req.query;
     let query = {};
-    if (brandId) query.brandId = brandId;
+    if (brandId) {
+      if (mongoose.isValidObjectId(brandId)) {
+        query.brandId = { $in: [brandId, new mongoose.Types.ObjectId(brandId)] };
+      } else {
+        query.brandId = brandId;
+      }
+    }
     if (calendarPlanId) query.calendarPlanId = calendarPlanId;
     if (month !== undefined && year !== undefined) {
       const mStr = String(Number(month) + 1).padStart(2, '0');

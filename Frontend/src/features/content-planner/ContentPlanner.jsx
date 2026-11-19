@@ -28,6 +28,8 @@ export default function ContentPlanner() {
     brands,
     activeBrandId,
     setActiveBrandId,
+    currentDate,
+    fetchMonthData,
     scheduleItem,
     rescheduleItem,
     isCreateBrandOpen,
@@ -46,12 +48,8 @@ export default function ContentPlanner() {
         b.id === brandSlug
     ) || getActiveBrand();
 
-  // If no brand exists, do NOT show feed and calendar - redirect to onboard or dashboard
+  // If no brand exists, do NOT show feed and calendar - redirect to dashboard
   useEffect(() => {
-    if (brands.length === 0) {
-      navigate('/brand-onboard', { replace: true });
-      return;
-    }
     if (!brand) {
       navigate('/dashboard', { replace: true });
       return;
@@ -61,12 +59,23 @@ export default function ContentPlanner() {
     }
   }, [brandSlug, brand, activeBrandId, brands.length, navigate, setActiveBrandId]);
 
-  // Automatic sheet synchronization on mount / brand switch
+  // Load fresh month data on mount or when brand / month changes, followed by non-destructive sheet sync
+  // Load fresh month data from database on mount or when brand / month changes
   useEffect(() => {
-    if (brand?.googleSheetLink) {
-      autoSyncBrandSheet(brand.id);
+    if (brand?.id) {
+      const d = currentDate || new Date();
+      const m = d.getMonth();
+      const y = d.getFullYear();
+      if (fetchMonthData) {
+        fetchMonthData(brand.id, m, y).then(() => {
+          if (brand.googleSheetLink && autoSyncBrandSheet) {
+            autoSyncBrandSheet(brand.id, { month: m, year: y });
+          }
+        });
+        fetchMonthData(brand.id, m, y);
+      }
     }
-  }, [brand?.id, brand?.googleSheetLink]);
+  }, [brand?.id, currentDate?.getMonth(), currentDate?.getFullYear()]);
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const feedContainerRef = useRef(null);

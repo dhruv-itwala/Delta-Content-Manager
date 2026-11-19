@@ -26,9 +26,10 @@ export default function InventoryCard({ item, onClick }) {
   const coverMedia =
     item.media?.find((m) => m.isCover && m.url && m.url !== 'undefined') ||
     item.media?.find((m) => m.url && m.url !== 'undefined');
+  const rawUrl = coverMedia?.url || item.coverImage || item.mediaUrl || '';
 
-  const mediaInfo = resolveMediaInfo(coverMedia?.url, item.contentType);
-  const thumbSrc = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : coverMedia?.url);
+  const mediaInfo = resolveMediaInfo(rawUrl, item.contentType);
+  const thumbSrc = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : '');
   const hasValidThumb = thumbSrc && thumbSrc !== 'undefined' && !imgError;
 
   const displayTitle = item.title && item.title !== 'undefined' ? item.title : 'Untitled Post';
@@ -54,6 +55,14 @@ export default function InventoryCard({ item, onClick }) {
             alt={displayTitle}
             className={styles.thumbImg}
             onError={() => setImgError(true)}
+          />
+        ) : mediaInfo.isVideo && (mediaInfo.directUrl || rawUrl) ? (
+          <video
+            src={`${mediaInfo.directUrl || rawUrl}#t=0.001`}
+            className={styles.thumbImg}
+            preload="metadata"
+            muted
+            playsInline
           />
         ) : item.contentType === 'reel' ? (
           <div className={styles.thumbReelFallback} title="Instagram Reel">

@@ -7,10 +7,11 @@ import styles from './Calendar.module.css';
 export default function CalendarPostCard({ item, onClick, onUnschedule }) {
   const { assignment } = item;
   const coverMedia = item.media?.find((m) => m.isCover) || item.media?.[0];
+  const rawUrl = coverMedia?.url || item.coverImage || item.mediaUrl || '';
   const [imgError, setImgError] = useState(false);
 
-  const mediaInfo = resolveMediaInfo(coverMedia?.url, item.contentType);
-  const thumbSrc = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : coverMedia?.url);
+  const mediaInfo = resolveMediaInfo(rawUrl, item.contentType);
+  const thumbSrc = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : '');
 
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `calendar_item_${assignment.id}`,
@@ -51,6 +52,14 @@ export default function CalendarPostCard({ item, onClick, onUnschedule }) {
             alt={item.title}
             className={styles.postThumbnail}
             onError={() => setImgError(true)}
+          />
+        ) : mediaInfo.isVideo && (mediaInfo.directUrl || rawUrl) ? (
+          <video
+            src={`${mediaInfo.directUrl || rawUrl}#t=0.001`}
+            className={styles.postThumbnail}
+            preload="metadata"
+            muted
+            playsInline
           />
         ) : item.contentType === 'reel' ? (
           <div className={styles.postThumbReel} title="Instagram Reel">

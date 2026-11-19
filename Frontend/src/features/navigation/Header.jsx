@@ -1,4 +1,5 @@
 import React from 'react';
+import toast from 'react-hot-toast';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -27,6 +28,7 @@ export default function Header({ onOpenExport }) {
     isAutoSyncing,
     isPushingToSheet,
     isLoadingMonthData,
+    pushToGoogleSheet,
     autoSyncBrandSheet,
     setActiveModule,
     isInventoryOpen,
@@ -147,8 +149,16 @@ export default function Header({ onOpenExport }) {
           <div className={styles.autoSyncPillGroup}>
             <button
               className={`${styles.autoSyncPill} ${isAutoSyncing || isPushingToSheet ? styles.isSyncing : ''}`}
-              onClick={() => autoSyncBrandSheet(brand.id)}
-              title="Real-Time Google Sheet Sync is Active. Click to pull fresh rows from sheet."
+              onClick={async () => {
+                if (pushToGoogleSheet && brand) {
+                  toast.promise(pushToGoogleSheet(brand.id), {
+                    loading: 'Saving backup to Google Sheet...',
+                    success: (data) => data?.message || 'Google Sheet backup updated successfully!',
+                    error: (err) => err?.message || 'Failed to update Google Sheet.',
+                  });
+                }
+              }}
+              title="Real-Time Google Sheet Backup is Active. Click to push current calendar deliverables directly to Google Sheet."
             >
               {isAutoSyncing || isPushingToSheet ? (
                 <>
