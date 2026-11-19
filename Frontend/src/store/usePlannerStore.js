@@ -620,7 +620,10 @@ export const usePlannerStore = create(
       statusFilter: 'all',
 
       // Brand Operations
+      hasFetchedBrands: false,
+      isLoadingBrands: false,
       fetchBrands: async () => {
+        set({ isLoadingBrands: true });
         try {
           const res = await api.brands.getAll();
           if (res.data?.data && Array.isArray(res.data.data)) {
@@ -643,13 +646,19 @@ export const usePlannerStore = create(
 
             set((state) => ({
               brands: uniqueBrands,
-              activeBrandId: uniqueBrands.some((b) => b.id === state.activeBrandId || b._id === state.activeBrandId)
+              hasFetchedBrands: true,
+              isLoadingBrands: false,
+              activeBrandId: uniqueBrands.some(
+                (b) => b.id === state.activeBrandId || b._id === state.activeBrandId || b.slug === state.activeBrandId
+              )
                 ? state.activeBrandId
                 : uniqueBrands[0]?.id || null,
             }));
+          } else {
+            set({ hasFetchedBrands: true, isLoadingBrands: false });
           }
         } catch (e) {
-          // offline or error fallback
+          set({ hasFetchedBrands: true, isLoadingBrands: false });
         }
       },
 
@@ -1364,6 +1373,8 @@ export const usePlannerStore = create(
         currentAgency: state.currentAgency,
         adminUser: state.adminUser,
         currentUser: state.currentUser,
+        brands: state.brands,
+        activeBrandId: state.activeBrandId,
       }),
     }
   )

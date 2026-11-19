@@ -22,6 +22,7 @@ import {
 import InstagramIcon from '../../../components/common/InstagramIcon';
 import { usePlannerStore } from '../../../store/usePlannerStore';
 import InstagramFeedCard from './InstagramFeedCard';
+import InstagramPostModal from './InstagramPostModal';
 import styles from './InstagramGrid.module.css';
 
 export default function InstagramFeed({ feedContainerRef }) {
@@ -38,6 +39,7 @@ export default function InstagramFeed({ feedContainerRef }) {
 
   const brand = getActiveBrand();
   const feedItems = getFeedItems();
+  const [selectedFeedItem, setSelectedFeedItem] = React.useState(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -198,7 +200,7 @@ export default function InstagramFeed({ feedContainerRef }) {
                         item={item}
                         index={index}
                         feedMode={feedMode}
-                        onClick={openEditor}
+                        onClick={() => setSelectedFeedItem(item)}
                         isSortable={true}
                       />
                     ))}
@@ -209,6 +211,19 @@ export default function InstagramFeed({ feedContainerRef }) {
           </div>
         </div>
       </div>
+
+      {/* Instagram Post Detail Modal (Download Deliverable, Copy Captions, Copy Hashtags) */}
+      {selectedFeedItem && (
+        <InstagramPostModal
+          item={selectedFeedItem}
+          brand={brand}
+          onClose={() => setSelectedFeedItem(null)}
+          onEditInCalendar={(itemId) => {
+            setSelectedFeedItem(null);
+            openEditor(itemId);
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -26,6 +26,15 @@ export function parseDriveFileId(url) {
   return null;
 }
 
+export function getDownloadUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const fileId = parseDriveFileId(rawUrl.trim());
+  if (fileId) {
+    return `https://drive.google.com/uc?export=download&id=${fileId}`;
+  }
+  return rawUrl.trim();
+}
+
 export function resolveMediaInfo(rawUrl, contentType = 'single') {
   if (!rawUrl || typeof rawUrl !== 'string' || rawUrl === 'undefined' || rawUrl === 'null' || !rawUrl.trim()) {
     return {

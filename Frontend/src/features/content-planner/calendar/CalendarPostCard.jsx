@@ -82,12 +82,6 @@ export default function CalendarPostCard({ item, onClick, onUnschedule }) {
       </div>
 
       <div className={styles.postInfo}>
-        <div className={styles.postTimeRow}>
-          <span className={styles.assignedBadge} style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--sage, #647568)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            ● Assigned
-          </span>
-          <span className={styles.postSeq}>#{assignment.sequencePosition}</span>
-        </div>
         <p className={styles.postTitle} title={item.title}>
           {item.title}
         </p>

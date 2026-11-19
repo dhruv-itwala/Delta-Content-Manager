@@ -122,11 +122,6 @@ export default function InstagramFeedCard({
         </div>
       )}
 
-      {/* Top Left Sequence Number */}
-      <div className={styles.sequenceBadge}>
-        {feedMode === 'publishing' ? `#${assignment.sequencePosition || index + 1}` : index + 1}
-      </div>
-
       {/* Top Right Media Type Badge */}
       <div className={styles.typeBadge}>
         {item.contentType === 'reel' && <Film size={13} />}

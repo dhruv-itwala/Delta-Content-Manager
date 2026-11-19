@@ -30,6 +30,8 @@ export default function ContentPlanner() {
     setActiveBrandId,
     currentDate,
     fetchMonthData,
+    fetchBrands,
+    hasFetchedBrands,
     scheduleItem,
     rescheduleItem,
     isCreateBrandOpen,
@@ -45,21 +47,28 @@ export default function ContentPlanner() {
       (b) =>
         b.slug === brandSlug ||
         b.handle?.replace(/^@/, '') === brandSlug ||
-        b.id === brandSlug
-    ) || getActiveBrand();
+        b.id === brandSlug ||
+        b._id === brandSlug
+    ) || (brandSlug ? null : getActiveBrand());
 
-  // If no brand exists, do NOT show feed and calendar - redirect to dashboard
+  // Only redirect to dashboard if brands have finished loading from DB and brand really doesn't exist
   useEffect(() => {
-    if (!brand) {
+    // If brands have not finished loading yet, trigger fetch and wait
+    if (!hasFetchedBrands && brands.length === 0) {
+      if (fetchBrands) fetchBrands();
+      return;
+    }
+
+    if (hasFetchedBrands && !brand) {
       navigate('/dashboard', { replace: true });
       return;
     }
+
     if (brand && brand.id !== activeBrandId) {
       setActiveBrandId(brand.id);
     }
-  }, [brandSlug, brand, activeBrandId, brands.length, navigate, setActiveBrandId]);
+  }, [brandSlug, brand, activeBrandId, brands.length, hasFetchedBrands, navigate, setActiveBrandId, fetchBrands]);
 
-  // Load fresh month data on mount or when brand / month changes, followed by non-destructive sheet sync
   // Load fresh month data from database on mount or when brand / month changes
   useEffect(() => {
     if (brand?.id) {
@@ -67,11 +76,6 @@ export default function ContentPlanner() {
       const m = d.getMonth();
       const y = d.getFullYear();
       if (fetchMonthData) {
-        fetchMonthData(brand.id, m, y).then(() => {
-          if (brand.googleSheetLink && autoSyncBrandSheet) {
-            autoSyncBrandSheet(brand.id, { month: m, year: y });
-          }
-        });
         fetchMonthData(brand.id, m, y);
       }
     }
@@ -80,7 +84,13 @@ export default function ContentPlanner() {
   const [isExportOpen, setIsExportOpen] = useState(false);
   const feedContainerRef = useRef(null);
 
-  if (!brand) return null;
+  if (!brand) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg-main, #181A18)', color: 'var(--text-secondary, #9DA39A)' }}>
+        Loading workspace...
+      </div>
+    );
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
