@@ -4,31 +4,7 @@ import { Brand } from '../models/Brand.js';
 import { encryptString, decryptString, isEncrypted } from '../services/encryptionService.js';
 
 // In-memory fallback if MongoDB connection is unavailable
-const memoryAgencies = [
-  {
-    _id: 'agency_demo_1',
-    agencyId: 'AGC-DEMO',
-    name: 'Delta Global Agency',
-    ownerName: 'Alex Rivera',
-    ownerEmail: 'alex@deltaglobal.agency',
-    // Encrypted via delta-encrypt-decrypt
-    password: encryptString('agency_pass_2026'),
-    status: 'active',
-    tier: 'Agency Pro',
-    brandsLimit: 25,
-    teamMembers: [
-      {
-        id: 'tm_1',
-        name: 'Alex Rivera',
-        email: 'alex@deltaglobal.agency',
-        role: 'Agency Admin',
-        status: 'active',
-        addedAt: new Date().toISOString(),
-      },
-    ],
-    createdAt: new Date().toISOString(),
-  },
-];
+const memoryAgencies = [];
 
 function generateAgencyId() {
   const num = Math.floor(1000 + Math.random() * 9000);
@@ -45,21 +21,29 @@ function generatePassword() {
 }
 
 export const ensureSuperAdmin = async () => {
+  const adminUsername = process.env.SUPERADMIN_USERNAME;
+  const adminEmail = process.env.SUPERADMIN_EMAIL;
+  const adminPassword = process.env.SUPERADMIN_PASSWORD;
+
+  if (!adminUsername || !adminPassword) {
+    return;
+  }
+
   try {
     const existing = await Admin.findOne({
-      $or: [{ username: 'itwala_dhruv' }, { email: 'dhruvpitwala@gmail.com' }],
+      $or: [{ username: adminUsername.toLowerCase() }, { email: (adminEmail || '').toLowerCase() }],
     });
     if (!existing) {
       await Admin.create({
-        username: 'itwala_dhruv',
-        email: 'dhruvpitwala@gmail.com',
-        password: '#980y988cu', // Encrypted by Admin model pre-save hook
+        username: adminUsername.toLowerCase(),
+        email: (adminEmail || `${adminUsername}@agency.local`).toLowerCase(),
+        password: adminPassword, // Encrypted by Admin model pre-save hook
         role: 'superadmin',
       });
-      console.log('[SuperAdmin] Successfully provisioned superadmin: itwala_dhruv (dhruvpitwala@gmail.com)');
+      console.log('[SuperAdmin] Successfully provisioned superadmin account from environment configuration');
     }
   } catch (err) {
-    console.warn('[SuperAdmin Notice] Operating with memory fallback:', err.message);
+    console.warn('[SuperAdmin Notice] Could not provision superadmin:', err.message);
   }
 };
 
@@ -79,31 +63,29 @@ export const adminLogin = async (req, res) => {
         $or: [{ username: cleanUser }, { email: cleanUser }],
       });
     } catch {
-      // Fallback
+      // Database query error handled below
     }
 
     let isAuthenticated = false;
 
     if (admin) {
       isAuthenticated = admin.comparePassword(cleanPass);
+    } else if (
+      process.env.SUPERADMIN_USERNAME &&
+      process.env.SUPERADMIN_PASSWORD &&
+      (cleanUser === process.env.SUPERADMIN_USERNAME.toLowerCase() ||
+        (process.env.SUPERADMIN_EMAIL && cleanUser === process.env.SUPERADMIN_EMAIL.toLowerCase())) &&
+      cleanPass === process.env.SUPERADMIN_PASSWORD
+    ) {
+      isAuthenticated = true;
+      admin = {
+        username: process.env.SUPERADMIN_USERNAME.toLowerCase(),
+        email: process.env.SUPERADMIN_EMAIL || `${process.env.SUPERADMIN_USERNAME}@agency.local`,
+        role: 'superadmin',
+      };
     }
 
-    // Direct fallback verification for itwala_dhruv
-    if (!isAuthenticated) {
-      const isDhruv =
-        (cleanUser === 'itwala_dhruv' || cleanUser === 'dhruvpitwala@gmail.com') &&
-        cleanPass === '#980y988cu';
-      if (isDhruv) {
-        isAuthenticated = true;
-        admin = {
-          username: 'itwala_dhruv',
-          email: 'dhruvpitwala@gmail.com',
-          role: 'superadmin',
-        };
-      }
-    }
-
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !admin) {
       return res.status(401).json({ message: 'Invalid Super Admin credentials' });
     }
 

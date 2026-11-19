@@ -288,7 +288,7 @@ export default function TeamManagement() {
                   <input
                     type="email"
                     required
-                    placeholder="alex@studio.com"
+                    placeholder="member@agency.com"
                     value={inviteForm.email}
                     onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
                   />
@@ -387,7 +387,7 @@ export default function TeamManagement() {
                   <input
                     type="email"
                     required
-                    placeholder="alex@studio.com"
+                    placeholder="member@agency.com"
                     value={editForm.email}
                     onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                   />

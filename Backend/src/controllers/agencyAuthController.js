@@ -16,33 +16,8 @@ export const agencyLogin = async (req, res) => {
     let agency = null;
     try {
       agency = await Agency.findOne({ agencyId: cleanId });
-    } catch {
-      // Fallback
-    }
-
-    // Fallback search if not in DB or if DB is offline
-    if (!agency && cleanId === 'AGC-DEMO') {
-      agency = {
-        _id: 'agency_demo_1',
-        agencyId: 'AGC-DEMO',
-        name: 'Delta Global Agency',
-        ownerName: 'Alex Rivera',
-        ownerEmail: 'alex@deltaglobal.agency',
-        password: 'agency_pass_2026',
-        status: 'active',
-        tier: 'Agency Pro',
-        brandsLimit: 25,
-        teamMembers: [
-          {
-            id: 'tm_1',
-            name: 'Alex Rivera',
-            email: 'alex@deltaglobal.agency',
-            role: 'Agency Admin',
-            status: 'active',
-            addedAt: new Date().toISOString(),
-          },
-        ],
-      };
+    } catch (dbErr) {
+      console.warn('[Agency Auth DB Lookup Warning]', dbErr.message);
     }
 
     if (!agency) {

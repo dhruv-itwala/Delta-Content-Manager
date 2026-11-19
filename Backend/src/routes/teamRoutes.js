@@ -40,10 +40,11 @@ router.post('/invite', async (req, res) => {
 
     let user = await User.findOne({ email });
     if (!user) {
+      const tempPass = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8);
       user = await User.create({
         name,
         email,
-        password: 'password123',
+        password: tempPass,
       });
     }
 

@@ -100,7 +100,7 @@ export const authenticate = async (req, res, next) => {
     if (decoded.role === 'superadmin' || decoded.isAdmin) {
       req.user = {
         _id: decoded.userId || 'superadmin',
-        username: decoded.username || 'itwala_dhruv',
+        username: decoded.username || 'admin',
         role: 'superadmin',
       };
       return next();
@@ -200,7 +200,7 @@ export const optionalAuthenticate = async (req, res, next) => {
       } else if (decoded.role === 'superadmin' || decoded.isAdmin) {
         req.user = {
           _id: decoded.userId || 'superadmin',
-          username: decoded.username || 'itwala_dhruv',
+          username: decoded.username || 'admin',
           role: 'superadmin',
         };
       } else if (decoded.userId) {

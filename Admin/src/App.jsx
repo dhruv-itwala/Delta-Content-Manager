@@ -258,7 +258,7 @@ export default function App() {
               <input
                 type="text"
                 className={styles.formInput}
-                placeholder="itwala_dhruv or dhruvpitwala@gmail.com"
+                placeholder="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
