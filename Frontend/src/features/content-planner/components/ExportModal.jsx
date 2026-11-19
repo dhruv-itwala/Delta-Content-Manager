@@ -29,14 +29,56 @@ export default function ExportModal({ isOpen, onClose, feedContainerRef }) {
   // Export 1: High-Res PNG Grid
   const handleExportPng = async () => {
     if (!feedContainerRef?.current) return;
+    const originalSrcs = new Map();
+
     try {
       setIsExportingPng(true);
+
+      // Step 1: Pre-process feed images to avoid CORS and Google CDN 429 rate-limiting
+      const imgElements = feedContainerRef.current.querySelectorAll('img');
+      await Promise.all(
+        Array.from(imgElements).map(async (img) => {
+          originalSrcs.set(img, img.src);
+
+          // Fast path: If the image is already painted and rendered, convert via in-memory canvas
+          try {
+            if (img.complete && img.naturalWidth > 0) {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.naturalWidth;
+              canvas.height = img.naturalHeight;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0);
+              const dataUrl = canvas.toDataURL('image/png');
+              if (dataUrl && dataUrl.startsWith('data:image')) {
+                img.src = dataUrl;
+                return;
+              }
+            }
+          } catch (canvasErr) {
+            // Canvas tainted or unavailable; fallback to same-origin proxy
+          }
+
+          // Fallback: If external Google Drive / usercontent link, proxy through backend to bypass CORS & 429
+          if (img.src && (img.src.includes('googleusercontent.com') || img.src.includes('drive.google.com'))) {
+            img.src = `/api/google/proxy-image?url=${encodeURIComponent(img.src)}`;
+          }
+        })
+      );
+
+      // Step 2: Render PNG with html-to-image with skipFonts and fallback placeholder
       const dataUrl = await toPng(feedContainerRef.current, {
         quality: 0.95,
         backgroundColor: '#131b2e',
+        skipFonts: true,
+        fontEmbedCSS: '',
+        cacheBust: false,
+        imagePlaceholder:
+          'data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="300" fill="%231a233a"%3E%3Crect width="100%25" height="100%25"/%3E%3C/svg%3E',
       });
+
+      const brandName = brand?.name ? brand.name.replace(/\s+/g, '_') : 'Instagram';
       const link = document.createElement('a');
-      link.download = `${brand.name.replace(/\s+/g, '_')}_Instagram_Feed_Preview.png`;
+      link.download = `${brandName}_Instagram_Feed_Preview.png`;
       link.href = dataUrl;
       link.click();
       setDownloadSuccess('Instagram Grid PNG downloaded!');
@@ -44,8 +86,12 @@ export default function ExportModal({ isOpen, onClose, feedContainerRef }) {
       setTimeout(() => setDownloadSuccess(''), 3000);
     } catch (err) {
       console.error('PNG Export failed', err);
-      toast.error('Could not capture PNG. Please check image permissions.');
+      toast.error('Could not capture PNG. ' + (err.message || 'Please check image permissions.'));
     } finally {
+      // Step 3: Always restore original image sources
+      originalSrcs.forEach((origSrc, img) => {
+        img.src = origSrc;
+      });
       setIsExportingPng(false);
     }
   };

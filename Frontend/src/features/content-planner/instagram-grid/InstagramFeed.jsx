@@ -166,7 +166,8 @@ export default function InstagramFeed({ feedContainerRef }) {
             <div className={styles.bioName}>{brand.name}</div>
             {brand.tagline && <div className={styles.bioCategory}>{brand.tagline}</div>}
             {brand.bio && <p className={styles.bioText}>{brand.bio}</p>}
-            <span className={styles.bioHandle}>{brand.handle}</span>
+            <a style={{textDecoration: "none"}} href={`https://www.instagram.com/${brand.handle}`} target="_blank" rel="noopener noreferrer"><span className={styles.bioHandle}>{brand.handle}</span></a>
+          {console.log("brand",brand)}
           </div>
 
           {/* Grid Tab Bar */}

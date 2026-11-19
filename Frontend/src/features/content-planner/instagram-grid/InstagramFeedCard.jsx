@@ -69,6 +69,7 @@ export default function InstagramFeedCard({
             alt={item.title}
             className={styles.feedCardImg}
             loading="lazy"
+            crossOrigin="anonymous"
             referrerPolicy="no-referrer"
             onError={(e) => {
               if (mediaInfo.fallbackThumbnailUrl && e.target.src !== mediaInfo.fallbackThumbnailUrl) {

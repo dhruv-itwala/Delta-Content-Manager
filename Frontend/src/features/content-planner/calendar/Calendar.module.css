@@ -159,6 +159,7 @@
   position: relative;
   transition: all var(--transition-fast);
   user-select: none;
+  max-width: 150px !important;
 }
 
 .postCard:hover {

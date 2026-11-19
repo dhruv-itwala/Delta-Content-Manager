@@ -11,6 +11,56 @@ const router = express.Router();
 
 router.use(optionalAuthenticate);
 
+// Image proxy endpoint to bypass CORS and CDN rate-limits for exports and thumbnails
+router.get('/proxy-image', async (req, res) => {
+  try {
+    const { url, fileId } = req.query;
+    let targetUrl = url;
+    if (!targetUrl && fileId) {
+      targetUrl = `https://lh3.googleusercontent.com/d/${fileId}=w1000`;
+    }
+    if (!targetUrl) {
+      return res.status(400).send('Missing url or fileId');
+    }
+
+    const driveParsed = googleService.parseDriveUrl(targetUrl);
+    if (driveParsed && driveParsed.fileId) {
+      targetUrl = `https://lh3.googleusercontent.com/d/${driveParsed.fileId}=w1000`;
+    }
+
+    const response = await fetch(targetUrl, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      },
+    });
+
+    if (!response.ok) {
+      if (driveParsed && driveParsed.fileId) {
+        const fallbackUrl = `https://drive.google.com/thumbnail?id=${driveParsed.fileId}&sz=w1000`;
+        const fbRes = await fetch(fallbackUrl);
+        if (fbRes.ok) {
+          const contentType = fbRes.headers.get('content-type') || 'image/png';
+          res.setHeader('Content-Type', contentType);
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          const buffer = Buffer.from(await fbRes.arrayBuffer());
+          return res.send(buffer);
+        }
+      }
+      return res.status(response.status).send('Failed to fetch image');
+    }
+
+    const contentType = response.headers.get('content-type') || 'image/png';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    const buffer = Buffer.from(await response.arrayBuffer());
+    return res.send(buffer);
+  } catch (err) {
+    console.error('[Image Proxy Error]', err.message);
+    res.status(500).send('Image proxy error: ' + err.message);
+  }
+});
+
 // Parse Google Drive URL into direct preview URL & high-res thumbnail
 router.post('/drive/parse-url', async (req, res) => {
   try {
