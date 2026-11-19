@@ -69,7 +69,16 @@ export default function InstagramFeedCard({
             alt={item.title}
             className={styles.feedCardImg}
             loading="lazy"
-            onError={() => setImgError(true)}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              if (mediaInfo.fallbackThumbnailUrl && e.target.src !== mediaInfo.fallbackThumbnailUrl) {
+                e.target.src = mediaInfo.fallbackThumbnailUrl;
+              } else if (mediaInfo.directUrl && e.target.src !== mediaInfo.directUrl) {
+                e.target.src = mediaInfo.directUrl;
+              } else {
+                setImgError(true);
+              }
+            }}
           />
           {item.contentType === 'reel' && (
             <div className={styles.reelCenterPlay}>

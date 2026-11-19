@@ -51,7 +51,16 @@ export default function CalendarPostCard({ item, onClick, onUnschedule }) {
             src={thumbSrc}
             alt={item.title}
             className={styles.postThumbnail}
-            onError={() => setImgError(true)}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              if (mediaInfo.fallbackThumbnailUrl && e.target.src !== mediaInfo.fallbackThumbnailUrl) {
+                e.target.src = mediaInfo.fallbackThumbnailUrl;
+              } else if (mediaInfo.directUrl && e.target.src !== mediaInfo.directUrl) {
+                e.target.src = mediaInfo.directUrl;
+              } else {
+                setImgError(true);
+              }
+            }}
           />
         ) : mediaInfo.isVideo && (mediaInfo.directUrl || rawUrl) ? (
           <video

@@ -18,6 +18,10 @@ import {
   Pause,
   Video,
   Layers,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  ListPlus,
 } from 'lucide-react';
 import InstagramIcon from '../../../components/common/InstagramIcon';
 import { usePlannerStore } from '../../../store/usePlannerStore';
@@ -50,6 +54,9 @@ export default function PostEditorModal() {
 
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
   const [imgLoadError, setImgLoadError] = useState(false);
+  const [previewSlideIdx, setPreviewSlideIdx] = useState(0);
+  const [showBulkPaste, setShowBulkPaste] = useState(false);
+  const [bulkText, setBulkText] = useState('');
 
   const [formData, setFormData] = useState({
     title: '',
@@ -58,22 +65,34 @@ export default function PostEditorModal() {
     caption: '',
     hashtags: '',
     mediaUrl: '',
+    slides: [''],
     scheduledDate: '',
     publishTime: '12:00',
   });
 
   useEffect(() => {
     if (existingItem) {
+      const existingSlides =
+        existingItem.media && existingItem.media.length > 0
+          ? existingItem.media.map((m) => (typeof m === 'string' ? m : m.url)).filter(Boolean)
+          : existingItem.mediaUrl
+          ? [existingItem.mediaUrl]
+          : [''];
+
       setFormData({
         title: existingItem.title || '',
         contentType: existingItem.contentType || 'reel',
         status: existingAssignment?.scheduledDate ? 'assigned' : 'unassigned',
         caption: existingItem.caption || '',
         hashtags: existingItem.hashtags ? existingItem.hashtags.join(', ') : '',
-        mediaUrl: existingItem.media?.[0]?.url || '',
+        mediaUrl: existingItem.media?.[0]?.url || existingItem.mediaUrl || '',
+        slides: existingSlides.length > 0 ? existingSlides : [''],
         scheduledDate: existingAssignment?.scheduledDate || '',
         publishTime: existingAssignment?.publishTime || '12:00',
       });
+      setPreviewSlideIdx(0);
+      setShowBulkPaste(false);
+      setBulkText('');
     } else {
       setFormData({
         title: '',
@@ -82,13 +101,93 @@ export default function PostEditorModal() {
         caption: '',
         hashtags: '',
         mediaUrl: '',
+        slides: [''],
         scheduledDate: '',
         publishTime: '12:00',
       });
+      setPreviewSlideIdx(0);
+      setShowBulkPaste(false);
+      setBulkText('');
     }
   }, [existingItem, existingAssignment, selectedContentId]);
 
   if (!isEditorOpen) return null;
+
+  // Carousel slide helpers
+  const handleSlideChange = (idx, value) => {
+    const updated = [...formData.slides];
+    updated[idx] = value;
+    setFormData({
+      ...formData,
+      slides: updated,
+      mediaUrl: updated[0] || formData.mediaUrl,
+    });
+    setImgLoadError(false);
+  };
+
+  const handleSlidePaste = (idx, e) => {
+    const pasted = e.clipboardData.getData('text');
+    if (pasted && (pasted.includes('\n') || pasted.includes(',') || pasted.includes('http'))) {
+      const urls = pasted
+        .split(/[\r\n,]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.startsWith('http'));
+      if (urls.length > 1) {
+        e.preventDefault();
+        const updated = [...formData.slides];
+        updated.splice(idx, 1, ...urls);
+        setFormData({
+          ...formData,
+          slides: updated,
+          mediaUrl: updated[0] || '',
+        });
+        toast.success(`Imported ${urls.length} slides automatically!`);
+      }
+    }
+  };
+
+  const handleAddSlide = () => {
+    setFormData({
+      ...formData,
+      slides: [...formData.slides, ''],
+    });
+  };
+
+  const handleRemoveSlide = (idx) => {
+    if (formData.slides.length <= 1) return;
+    const updated = formData.slides.filter((_, i) => i !== idx);
+    setFormData({
+      ...formData,
+      slides: updated,
+      mediaUrl: updated[0] || '',
+    });
+    if (previewSlideIdx >= updated.length) {
+      setPreviewSlideIdx(Math.max(0, updated.length - 1));
+    }
+  };
+
+  const handleApplyBulkLinks = () => {
+    if (!bulkText.trim()) return;
+    const urls = bulkText
+      .split(/[\r\n,]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.startsWith('http'));
+
+    if (urls.length === 0) {
+      toast.error('No valid web or Google Drive links found in text');
+      return;
+    }
+
+    setFormData({
+      ...formData,
+      slides: urls,
+      mediaUrl: urls[0] || '',
+    });
+    setShowBulkPaste(false);
+    setBulkText('');
+    setPreviewSlideIdx(0);
+    toast.success(`Added ${urls.length} slides to carousel!`);
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -98,15 +197,27 @@ export default function PostEditorModal() {
       .map((t) => t.trim().replace(/^#/, ''))
       .filter(Boolean);
 
-    const mediaList = formData.mediaUrl
-      ? [
-          {
-            url: formData.mediaUrl,
-            type: 'image',
-            isCover: true,
-          },
-        ]
-      : [];
+    let mediaList = [];
+    if (formData.contentType === 'carousel') {
+      const validSlides = formData.slides.map((s) => s.trim()).filter(Boolean);
+      if (validSlides.length > 0) {
+        mediaList = validSlides.map((url, idx) => ({
+          url,
+          type: 'image',
+          isCover: idx === 0,
+        }));
+      } else if (formData.mediaUrl.trim()) {
+        mediaList = [{ url: formData.mediaUrl.trim(), type: 'image', isCover: true }];
+      }
+    } else if (formData.mediaUrl.trim()) {
+      mediaList = [
+        {
+          url: formData.mediaUrl.trim(),
+          type: formData.contentType === 'reel' ? 'video' : 'image',
+          isCover: true,
+        },
+      ];
+    }
 
     const deliverableStatus = formData.scheduledDate ? 'assigned' : 'unassigned';
 
@@ -216,45 +327,156 @@ export default function PostEditorModal() {
               </select>
             </div>
 
-            {/* Media Asset URL */}
-            <div className={styles.formGroup}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <label className={styles.label}>
-                  {formData.contentType === 'reel'
-                    ? 'Reel / Video URL (Google Drive Link or Video Asset)'
-                    : formData.contentType === 'carousel'
-                    ? 'Carousel Media URL (Google Drive or Image URLs)'
-                    : 'Media Asset URL (Google Drive or Image URL)'}
-                </label>
-                {brand?.googleApiKey && (
-                  <span style={{ fontSize: '0.72rem', color: 'var(--accent-secondary)', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
-                    <Sparkles size={11} /> Google Drive API Active
-                  </span>
+            {/* Media Asset URL / Carousel Slides */}
+            {formData.contentType === 'carousel' ? (
+              <div className={styles.formGroup}>
+                <div className={styles.carouselHeaderRow}>
+                  <label className={styles.label} style={{ margin: 0 }}>
+                    Carousel Slides ({formData.slides.filter((s) => s.trim()).length} slides)
+                  </label>
+                  <div className={styles.carouselActionBtns}>
+                    <button
+                      type="button"
+                      className={styles.bulkPasteToggleBtn}
+                      onClick={() => setShowBulkPaste(!showBulkPaste)}
+                      title="Paste multiple links at once"
+                    >
+                      <ListPlus size={13} /> {showBulkPaste ? 'Single Inputs' : 'Paste Multiple Links'}
+                    </button>
+                  </div>
+                </div>
+
+                {showBulkPaste ? (
+                  <div className={styles.bulkPasteBox}>
+                    <span className={styles.fieldHint}>
+                      Paste all Google Drive slide links below (one per line or separated by commas):
+                    </span>
+                    <textarea
+                      rows={4}
+                      value={bulkText}
+                      onChange={(e) => setBulkText(e.target.value)}
+                      placeholder={`https://drive.google.com/file/d/1HX4SuWd_43d5eucX9qoVgSBAbMouaZBh/view\nhttps://drive.google.com/file/d/1w9nO0Lrt-QD-FrfnTT6nBO-jwumPbD8h/view`}
+                      className={styles.textArea}
+                    />
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                      <button
+                        type="button"
+                        className={styles.applyBulkBtn}
+                        onClick={handleApplyBulkLinks}
+                      >
+                        Apply Slides
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.cancelBulkBtn}
+                        onClick={() => setShowBulkPaste(false)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className={styles.slidesList}>
+                    {formData.slides.map((slideUrl, idx) => {
+                      const slideMedia = resolveMediaInfo(slideUrl, 'single');
+                      return (
+                        <div key={idx} className={styles.slideRow}>
+                          <div className={styles.slideNumberBadge}>
+                            {idx === 0 ? 'Cover' : `Slide ${idx + 1}`}
+                          </div>
+                          <div className={styles.slideInputWrapper}>
+                            <input
+                              type="text"
+                              value={slideUrl}
+                              onChange={(e) => handleSlideChange(idx, e.target.value)}
+                              onPaste={(e) => handleSlidePaste(idx, e)}
+                              placeholder={
+                                idx === 0
+                                  ? 'Slide 1 / Cover (Drive link or image URL)'
+                                  : `Slide ${idx + 1} (Drive link or image URL)`
+                              }
+                              className={styles.textInput}
+                            />
+                          </div>
+                          {slideMedia.thumbnailUrl && (
+                            <div className={styles.slideThumbPreview}>
+                              <img
+                                src={slideMedia.thumbnailUrl}
+                                alt={`Slide ${idx + 1}`}
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  if (slideMedia.directUrl && e.target.src !== slideMedia.directUrl) {
+                                    e.target.src = slideMedia.directUrl;
+                                  } else if (slideMedia.fallbackThumbnailUrl && e.target.src !== slideMedia.fallbackThumbnailUrl) {
+                                    e.target.src = slideMedia.fallbackThumbnailUrl;
+                                  }
+                                }}
+                              />
+                            </div>
+                          )}
+                          {formData.slides.length > 1 && (
+                            <button
+                              type="button"
+                              className={styles.removeSlideBtn}
+                              onClick={() => handleRemoveSlide(idx)}
+                              title="Delete slide"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      className={styles.addSlideBtn}
+                      onClick={handleAddSlide}
+                    >
+                      <Plus size={14} /> Add Another Slide
+                    </button>
+                  </div>
                 )}
+                <span className={styles.fieldHint} style={{ fontSize: '0.73rem', color: 'var(--text-tertiary)', marginTop: '4px' }}>
+                  Paste Google Drive share links for each slide. You can also paste multiple links into any slide field to auto-split them.
+                </span>
               </div>
-              <input
-                type="url"
-                value={formData.mediaUrl}
-                onChange={(e) => {
-                  setFormData({ ...formData, mediaUrl: e.target.value });
-                  setImgLoadError(false);
-                  setIsPlayingVideo(false);
-                }}
-                placeholder={
-                  formData.contentType === 'reel'
-                    ? 'https://drive.google.com/file/d/.../view (Google Drive video link)'
-                    : 'https://drive.google.com/... or image link'
-                }
-                className={styles.textInput}
-              />
-              <span className={styles.fieldHint} style={{ fontSize: '0.73rem', color: 'var(--text-tertiary)', marginTop: '4px' }}>
-                {formData.contentType === 'reel'
-                  ? 'Auto-extracts video thumbnail from Google Drive. If no static cover image exists, the live interactive Reel player will be displayed.'
-                  : formData.contentType === 'carousel'
-                  ? 'Shows multi-slide carousel preview with stacked indicators.'
-                  : 'Google Drive sharing links convert directly into high-res streamable images.'}
-              </span>
-            </div>
+            ) : (
+              <div className={styles.formGroup}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <label className={styles.label}>
+                    {formData.contentType === 'reel'
+                      ? 'Reel / Video URL (Google Drive Link or Video Asset)'
+                      : 'Media Asset URL (Google Drive or Image URL)'}
+                  </label>
+                  {brand?.googleApiKey && (
+                    <span style={{ fontSize: '0.72rem', color: 'var(--accent-secondary)', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
+                      <Sparkles size={11} /> Google Drive API Active
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="url"
+                  value={formData.mediaUrl}
+                  onChange={(e) => {
+                    setFormData({ ...formData, mediaUrl: e.target.value });
+                    setImgLoadError(false);
+                    setIsPlayingVideo(false);
+                  }}
+                  placeholder={
+                    formData.contentType === 'reel'
+                      ? 'https://drive.google.com/file/d/.../view (Google Drive video link)'
+                      : 'https://drive.google.com/... or image link'
+                  }
+                  className={styles.textInput}
+                />
+                <span className={styles.fieldHint} style={{ fontSize: '0.73rem', color: 'var(--text-tertiary)', marginTop: '4px' }}>
+                  {formData.contentType === 'reel'
+                    ? 'Auto-extracts video thumbnail from Google Drive. If no static cover image exists, the live interactive Reel player will be displayed.'
+                    : 'Google Drive sharing links convert directly into high-res streamable images.'}
+                </span>
+              </div>
+            )}
 
             {/* Calendar Placement (Assigned vs Unassigned) */}
             <div className={styles.formGroup}>
@@ -370,7 +592,21 @@ export default function PostEditorModal() {
 
               {/* Mockup Media Frame */}
               {(() => {
-                const mediaInfo = resolveMediaInfo(formData.mediaUrl, formData.contentType);
+                const isCarousel = formData.contentType === 'carousel';
+                const validSlides = isCarousel
+                  ? formData.slides.filter((s) => s.trim()).length > 0
+                    ? formData.slides.filter((s) => s.trim())
+                    : formData.mediaUrl.trim()
+                    ? [formData.mediaUrl.trim()]
+                    : []
+                  : [];
+
+                const totalSlides = validSlides.length;
+                const safeSlideIdx = Math.min(previewSlideIdx, Math.max(0, totalSlides - 1));
+                const currentCarouselUrl = validSlides[safeSlideIdx] || '';
+
+                const activeMediaUrl = isCarousel ? currentCarouselUrl : formData.mediaUrl;
+                const mediaInfo = resolveMediaInfo(activeMediaUrl, formData.contentType);
                 const displayImg = mediaInfo.thumbnailUrl || (!mediaInfo.isVideo ? mediaInfo.directUrl : '');
 
                 return (
@@ -416,7 +652,16 @@ export default function PostEditorModal() {
                             src={displayImg}
                             alt="Reel preview"
                             className={styles.mockupImg}
-                            onError={() => setImgLoadError(true)}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              if (mediaInfo.directUrl && e.target.src !== mediaInfo.directUrl) {
+                                e.target.src = mediaInfo.directUrl;
+                              } else if (mediaInfo.fallbackThumbnailUrl && e.target.src !== mediaInfo.fallbackThumbnailUrl) {
+                                e.target.src = mediaInfo.fallbackThumbnailUrl;
+                              } else {
+                                setImgLoadError(true);
+                              }
+                            }}
                           />
                           <div
                             className={styles.playOverlay}
@@ -457,27 +702,67 @@ export default function PostEditorModal() {
                     ) : formData.contentType === 'carousel' ? (
                       /* State 3: Carousel Mode */
                       <>
+                        {totalSlides > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              className={styles.previewNavBtnLeft}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPreviewSlideIdx((prev) => (prev > 0 ? prev - 1 : totalSlides - 1));
+                              }}
+                              title="Previous Slide"
+                            >
+                              <ChevronLeft size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.previewNavBtnRight}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPreviewSlideIdx((prev) => (prev < totalSlides - 1 ? prev + 1 : 0));
+                              }}
+                              title="Next Slide"
+                            >
+                              <ChevronRight size={16} />
+                            </button>
+                          </>
+                        )}
                         <div className={styles.carouselBadge}>
-                          <Copy size={11} /> 1/3
+                          <Copy size={11} /> {totalSlides > 0 ? `${safeSlideIdx + 1}/${totalSlides}` : '0/0'}
                         </div>
-                        <div className={styles.carouselDots}>
-                          <span className={styles.dotActive} />
-                          <span className={styles.dotInactive} />
-                          <span className={styles.dotInactive} />
-                        </div>
+                        {totalSlides > 1 && (
+                          <div className={styles.carouselDots}>
+                            {validSlides.map((_, dotIdx) => (
+                              <span
+                                key={dotIdx}
+                                className={dotIdx === safeSlideIdx ? styles.dotActive : styles.dotInactive}
+                              />
+                            ))}
+                          </div>
+                        )}
                         {displayImg && !imgLoadError ? (
                           <img
                             src={displayImg}
-                            alt="Carousel slide"
+                            alt={`Carousel slide ${safeSlideIdx + 1}`}
                             className={styles.mockupImg}
-                            onError={() => setImgLoadError(true)}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              if (mediaInfo.directUrl && e.target.src !== mediaInfo.directUrl) {
+                                e.target.src = mediaInfo.directUrl;
+                              } else if (mediaInfo.fallbackThumbnailUrl && e.target.src !== mediaInfo.fallbackThumbnailUrl) {
+                                e.target.src = mediaInfo.fallbackThumbnailUrl;
+                              } else {
+                                setImgLoadError(true);
+                              }
+                            }}
                           />
                         ) : (
                           <div className={styles.carouselPlaceholderFrame}>
                             <Copy size={34} style={{ color: 'var(--accent-secondary)', marginBottom: 8 }} />
                             <strong style={{ fontSize: '0.86rem', color: '#fff' }}>Carousel Post</strong>
                             <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.7)', marginTop: 4 }}>
-                              Multiple slides & swipe preview
+                              {totalSlides > 0 ? 'Loading slide preview...' : 'Add slide links on the left'}
                             </span>
                           </div>
                         )}
@@ -489,7 +774,16 @@ export default function PostEditorModal() {
                           src={displayImg}
                           alt="Post preview"
                           className={styles.mockupImg}
-                          onError={() => setImgLoadError(true)}
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            if (mediaInfo.directUrl && e.target.src !== mediaInfo.directUrl) {
+                              e.target.src = mediaInfo.directUrl;
+                            } else if (mediaInfo.fallbackThumbnailUrl && e.target.src !== mediaInfo.fallbackThumbnailUrl) {
+                              e.target.src = mediaInfo.fallbackThumbnailUrl;
+                            } else {
+                              setImgLoadError(true);
+                            }
+                          }}
                         />
                       ) : (
                         <div className={styles.mockupPlaceholder}>

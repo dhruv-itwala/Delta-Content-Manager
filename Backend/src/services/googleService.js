@@ -404,7 +404,10 @@ export const googleService = {
 
     const rows = assignments.map((item) => {
       const ci = item.contentItemId || item;
-      const mediaUrl = ci.media?.[0]?.url || item.rawLink || '';
+      const mediaUrls = (ci.media && ci.media.length > 0)
+        ? ci.media.map((m) => (typeof m === 'string' ? m : m.url)).filter(Boolean)
+        : (item.rawLink ? [item.rawLink] : (ci.mediaUrl ? [ci.mediaUrl] : []));
+      const mediaUrl = mediaUrls.join(',\n');
       const deliverableId = ci._id || ci.id || '';
 
       let formatLabel = 'Single Image Post';
@@ -845,11 +848,21 @@ function doPost(e) {
         contentType = 'carousel';
       }
 
-      // Convert Google Drive link
+      // Convert Google Drive link or multiple carousel slide links
+      let media = [];
       let mediaUrl = '';
       if (rawLink) {
-        const driveParsed = this.parseDriveUrl(rawLink);
-        mediaUrl = driveParsed ? driveParsed.directUrl : rawLink;
+        const linkParts = rawLink.split(/[\r\n,]+/).map((l) => l.trim()).filter(Boolean);
+        linkParts.forEach((lp, idx) => {
+          const driveParsed = this.parseDriveUrl(lp);
+          const direct = driveParsed ? driveParsed.directUrl : lp;
+          media.push({
+            url: direct,
+            type: contentType === 'reel' ? 'video' : 'image',
+            isCover: idx === 0,
+          });
+        });
+        mediaUrl = media[0]?.url || rawLink;
       }
 
       // Extract hashtags
@@ -875,6 +888,7 @@ function doPost(e) {
         contentType,
         caption: rawCaption,
         hashtags,
+        media,
         mediaUrl,
         rawLink,
         status: rawDate ? 'assigned' : 'unassigned',

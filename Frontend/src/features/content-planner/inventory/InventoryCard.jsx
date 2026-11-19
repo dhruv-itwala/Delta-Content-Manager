@@ -54,7 +54,16 @@ export default function InventoryCard({ item, onClick }) {
             src={thumbSrc}
             alt={displayTitle}
             className={styles.thumbImg}
-            onError={() => setImgError(true)}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              if (mediaInfo.fallbackThumbnailUrl && e.target.src !== mediaInfo.fallbackThumbnailUrl) {
+                e.target.src = mediaInfo.fallbackThumbnailUrl;
+              } else if (mediaInfo.directUrl && e.target.src !== mediaInfo.directUrl) {
+                e.target.src = mediaInfo.directUrl;
+              } else {
+                setImgError(true);
+              }
+            }}
           />
         ) : mediaInfo.isVideo && (mediaInfo.directUrl || rawUrl) ? (
           <video

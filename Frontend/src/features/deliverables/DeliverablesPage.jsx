@@ -38,7 +38,16 @@ function DeliverableMediaPreview({ item }) {
           src={media.thumbnailUrl}
           alt={item.title}
           className={styles.mediaImage}
-          onError={() => setImgFailed(true)}
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            if (media.fallbackThumbnailUrl && e.target.src !== media.fallbackThumbnailUrl) {
+              e.target.src = media.fallbackThumbnailUrl;
+            } else if (media.directUrl && e.target.src !== media.directUrl) {
+              e.target.src = media.directUrl;
+            } else {
+              setImgFailed(true);
+            }
+          }}
         />
       );
     }
@@ -60,6 +69,7 @@ function DeliverableMediaPreview({ item }) {
           src={media.directUrl}
           alt={item.title}
           className={styles.mediaImage}
+          referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
         />
       );

@@ -68,10 +68,12 @@ export function resolveMediaInfo(rawUrl, contentType = 'single') {
       url: trimmed,
       fileId,
       isDrive: true,
-      // Google Drive provides automatic video frame & image thumbnails via this endpoint
-      thumbnailUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`,
+      // High-performance direct Google CDN image stream (lh3 with size constraint)
+      // Eliminates 302 redirects, cross-origin blocks, and Drive login cookies
+      thumbnailUrl: `https://lh3.googleusercontent.com/d/${fileId}=w1000`,
       directUrl: `https://lh3.googleusercontent.com/d/${fileId}`,
       embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+      fallbackThumbnailUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`,
       isVideo,
       isCarousel,
     };

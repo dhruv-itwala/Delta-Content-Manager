@@ -196,9 +196,17 @@ export default function InstagramPostModal({ item, brand, onClose, onEditInCalen
               />
             ) : mediaInfo.directUrl || mediaInfo.thumbnailUrl ? (
               <img
-                src={mediaInfo.directUrl || mediaInfo.thumbnailUrl}
+                src={mediaInfo.thumbnailUrl || mediaInfo.directUrl}
                 alt={item.title}
                 className={styles.mediaImage}
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  if (mediaInfo.directUrl && e.target.src !== mediaInfo.directUrl) {
+                    e.target.src = mediaInfo.directUrl;
+                  } else if (mediaInfo.fallbackThumbnailUrl && e.target.src !== mediaInfo.fallbackThumbnailUrl) {
+                    e.target.src = mediaInfo.fallbackThumbnailUrl;
+                  }
+                }}
               />
             ) : (
               <div className={styles.mediaFallback}>
