@@ -63,6 +63,16 @@ app.use(morgan('dev'));
 // Static uploads serving
 app.use('/uploads', express.static(path.resolve('public/uploads')));
 
+// Ping-Pong
+app.get('ping',(req,res)=>{
+  return res.status(200).json({
+    status:"pong",
+    service:"Delta Content Manager Backend API",
+    timestamp:new Date().toISOString(),
+    message:"Delta Content Manager Backend API is running",
+  })
+})
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.status(200).json({

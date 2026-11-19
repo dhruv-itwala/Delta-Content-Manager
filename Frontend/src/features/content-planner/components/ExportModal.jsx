@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { usePlannerStore } from '../../../store/usePlannerStore';
+import { API_BASE_URL } from '../../../services/api';
 import styles from './ExportModal.module.css';
 
 export default function ExportModal({ isOpen, onClose, feedContainerRef }) {
@@ -60,7 +61,7 @@ export default function ExportModal({ isOpen, onClose, feedContainerRef }) {
 
           // Fallback: If external Google Drive / usercontent link, proxy through backend to bypass CORS & 429
           if (img.src && (img.src.includes('googleusercontent.com') || img.src.includes('drive.google.com'))) {
-            img.src = `/api/google/proxy-image?url=${encodeURIComponent(img.src)}`;
+            img.src = `${API_BASE_URL}/google/proxy-image?url=${encodeURIComponent(img.src)}`;
           }
         })
       );
