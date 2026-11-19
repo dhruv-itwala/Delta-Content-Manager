@@ -888,14 +888,16 @@ export const usePlannerStore = create(
             };
           }
         } catch (e) {
-          console.warn('[Create Content API Notice]', e.message);
+          console.error('[Create Content API Error]', e);
+          const errorMsg =
+            e.response?.data?.error ||
+            e.response?.data?.message ||
+            e.message ||
+            'Failed to save deliverable to database.';
+          throw new Error(errorMsg);
         }
 
-        const newItem = savedItem || {
-          id: `item_${Date.now()}`,
-          ...payload,
-          createdAt: new Date().toISOString(),
-        };
+        const newItem = savedItem;
 
         set((s) => ({
           contentItems: [newItem, ...s.contentItems],

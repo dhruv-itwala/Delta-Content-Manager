@@ -38,15 +38,19 @@ export const calendarService = {
     await ContentItem.findByIdAndUpdate(contentItemId, { status: 'scheduled' });
 
     if (userId) {
-      await ActivityLog.create({
-        organizationId,
-        brandId,
-        userId,
-        action: 'SCHEDULE_CONTENT',
-        entityType: 'assignment',
-        entityId: assignment._id,
-        details: { scheduledDate, publishTime, contentItemId },
-      });
+      try {
+        await ActivityLog.create({
+          organizationId: organizationId || null,
+          brandId: brandId || null,
+          userId,
+          action: 'SCHEDULE_CONTENT',
+          entityType: 'assignment',
+          entityId: assignment._id,
+          details: { scheduledDate, publishTime, contentItemId },
+        });
+      } catch (logErr) {
+        console.warn('[ActivityLog Notice]', logErr.message);
+      }
     }
 
     return assignment;
@@ -64,15 +68,19 @@ export const calendarService = {
     await assignment.save();
 
     if (userId) {
-      await ActivityLog.create({
-        organizationId: assignment.organizationId,
-        brandId: assignment.brandId,
-        userId,
-        action: 'RESCHEDULE_CONTENT',
-        entityType: 'assignment',
-        entityId: assignment._id,
-        details: { newDate, newTime },
-      });
+      try {
+        await ActivityLog.create({
+          organizationId: assignment.organizationId || null,
+          brandId: assignment.brandId || null,
+          userId,
+          action: 'RESCHEDULE_CONTENT',
+          entityType: 'assignment',
+          entityId: assignment._id,
+          details: { newDate, newTime },
+        });
+      } catch (logErr) {
+        console.warn('[ActivityLog Notice]', logErr.message);
+      }
     }
 
     return assignment;
@@ -99,15 +107,19 @@ export const calendarService = {
     await ContentItem.findByIdAndUpdate(contentItemId, { status: 'ready' });
 
     if (userId) {
-      await ActivityLog.create({
-        organizationId,
-        brandId,
-        userId,
-        action: 'UNASSIGN_CONTENT',
-        entityType: 'assignment',
-        entityId: assignment._id,
-        details: { contentItemId },
-      });
+      try {
+        await ActivityLog.create({
+          organizationId: organizationId || null,
+          brandId: brandId || null,
+          userId,
+          action: 'UNASSIGN_CONTENT',
+          entityType: 'assignment',
+          entityId: assignment._id,
+          details: { contentItemId },
+        });
+      } catch (logErr) {
+        console.warn('[ActivityLog Notice]', logErr.message);
+      }
     }
 
     return { success: true, unassignedContentItemId: contentItemId };
@@ -123,14 +135,18 @@ export const calendarService = {
     if (userId && orderedAssignmentIds.length > 0) {
       const sample = await CalendarAssignment.findById(orderedAssignmentIds[0]);
       if (sample) {
-        await ActivityLog.create({
-          organizationId: sample.organizationId,
-          brandId: sample.brandId,
-          userId,
-          action: 'REORDER_FEED',
-          entityType: 'assignment',
-          details: { calendarPlanId, count: orderedAssignmentIds.length },
-        });
+        try {
+          await ActivityLog.create({
+            organizationId: sample.organizationId || null,
+            brandId: sample.brandId || null,
+            userId,
+            action: 'REORDER_FEED',
+            entityType: 'assignment',
+            details: { calendarPlanId, count: orderedAssignmentIds.length },
+          });
+        } catch (logErr) {
+          console.warn('[ActivityLog Notice]', logErr.message);
+        }
       }
     }
 

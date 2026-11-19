@@ -416,8 +416,8 @@
 .emptyIcon {
   color: var(--sage, #647568);
   background-color: var(--surface, #E5DED2);
-  padding: 1.25rem;
-  border-radius: 50%;
+  padding: 0.25rem;
+  border-radius: 25%;
 }
 
 .emptyTitle {

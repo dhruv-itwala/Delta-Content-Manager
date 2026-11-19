@@ -38,22 +38,26 @@ export const contentService = {
       media: data.media || [],
       caption: data.caption || '',
       hashtags: data.hashtags || [],
-      status: data.status || 'draft',
+      status: data.status || 'unassigned',
       suggestedDate: data.suggestedDate || null,
       platform: 'instagram',
       createdBy: userId,
     });
 
     if (userId) {
-      await ActivityLog.create({
-        organizationId,
-        brandId,
-        userId,
-        action: 'CREATE_DELIVERABLE',
-        entityType: 'content',
-        entityId: item._id,
-        details: { title: item.title, contentType: item.contentType },
-      });
+      try {
+        await ActivityLog.create({
+          organizationId: organizationId || null,
+          brandId: brandId || null,
+          userId,
+          action: 'CREATE_DELIVERABLE',
+          entityType: 'content',
+          entityId: item._id,
+          details: { title: item.title, contentType: item.contentType },
+        });
+      } catch (logErr) {
+        console.warn('[ActivityLog Notice]', logErr.message);
+      }
     }
 
     return item;
@@ -64,14 +68,18 @@ export const contentService = {
     if (!item) throw new Error('Deliverable not found.');
 
     if (userId) {
-      await ActivityLog.create({
-        organizationId: item.organizationId,
-        brandId: item.brandId,
-        userId,
-        action: 'UPDATE_DELIVERABLE',
-        entityType: 'content',
-        entityId: item._id,
-      });
+      try {
+        await ActivityLog.create({
+          organizationId: item.organizationId || null,
+          brandId: item.brandId || null,
+          userId,
+          action: 'UPDATE_DELIVERABLE',
+          entityType: 'content',
+          entityId: item._id,
+        });
+      } catch (logErr) {
+        console.warn('[ActivityLog Notice]', logErr.message);
+      }
     }
 
     return item;
@@ -86,14 +94,18 @@ export const contentService = {
     await ContentItem.findByIdAndDelete(contentItemId);
 
     if (userId) {
-      await ActivityLog.create({
-        organizationId: item.organizationId,
-        brandId: item.brandId,
-        userId,
-        action: 'DELETE_DELIVERABLE',
-        entityType: 'content',
-        entityId: contentItemId,
-      });
+      try {
+        await ActivityLog.create({
+          organizationId: item.organizationId || null,
+          brandId: item.brandId || null,
+          userId,
+          action: 'DELETE_DELIVERABLE',
+          entityType: 'content',
+          entityId: contentItemId,
+        });
+      } catch (logErr) {
+        console.warn('[ActivityLog Notice]', logErr.message);
+      }
     }
 
     return { success: true };

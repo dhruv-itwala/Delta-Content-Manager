@@ -33,7 +33,7 @@ export const createContentSchema = z.object({
   contentType: z.string().optional().default('single'),
   caption: z.string().max(2200).optional().or(z.literal('')),
   hashtags: z.array(z.string()).optional(),
-  status: z.string().optional().default('draft'),
+  status: z.string().optional().default('unassigned'),
   organizationId: z.any().optional(),
   brandId: z.any().optional(),
   calendarPlanId: z.any().optional(),

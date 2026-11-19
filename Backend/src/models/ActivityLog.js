@@ -3,20 +3,18 @@ import mongoose from 'mongoose';
 const activityLogSchema = new mongoose.Schema(
   {
     organizationId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Organization',
-      required: true,
+      type: mongoose.Schema.Types.Mixed,
+      required: false,
       index: true,
     },
     brandId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Brand',
+      type: mongoose.Schema.Types.Mixed,
+      required: false,
       index: true,
     },
     userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
+      type: mongoose.Schema.Types.Mixed,
+      required: false,
     },
     action: {
       type: String,
@@ -24,11 +22,10 @@ const activityLogSchema = new mongoose.Schema(
     },
     entityType: {
       type: String,
-      enum: ['content', 'assignment', 'brand', 'membership', 'organization'],
-      required: true,
+      default: 'content',
     },
     entityId: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: mongoose.Schema.Types.Mixed,
     },
     details: {
       type: mongoose.Schema.Types.Mixed,
@@ -38,4 +35,3 @@ const activityLogSchema = new mongoose.Schema(
 );
 
 export const ActivityLog = mongoose.model('ActivityLog', activityLogSchema);
-

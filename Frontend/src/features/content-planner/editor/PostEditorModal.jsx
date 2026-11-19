@@ -90,7 +90,7 @@ export default function PostEditorModal() {
 
   if (!isEditorOpen) return null;
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
 
     const parsedHashtags = formData.hashtags
@@ -110,40 +110,43 @@ export default function PostEditorModal() {
 
     const deliverableStatus = formData.scheduledDate ? 'assigned' : 'unassigned';
 
-    if (isEditing) {
-      updateContentItem(selectedContentId, {
-        title: formData.title,
-        contentType: formData.contentType,
-        status: deliverableStatus,
-        caption: formData.caption,
-        hashtags: parsedHashtags,
-        media: mediaList,
-      });
+    try {
+      if (isEditing) {
+        await updateContentItem(selectedContentId, {
+          title: formData.title,
+          contentType: formData.contentType,
+          status: deliverableStatus,
+          caption: formData.caption,
+          hashtags: parsedHashtags,
+          media: mediaList,
+        });
 
-      if (formData.scheduledDate) {
-        scheduleItem(selectedContentId, formData.scheduledDate, '12:00');
-      } else if (existingAssignment) {
-        unassignItem(existingAssignment.id);
-      }
-      toast.success('Deliverable updated successfully!');
-    } else {
-      createContentItem({
-        title: formData.title,
-        contentType: formData.contentType,
-        status: deliverableStatus,
-        caption: formData.caption,
-        hashtags: parsedHashtags,
-        media: mediaList,
-      }).then((created) => {
-        if (formData.scheduledDate && created) {
-          scheduleItem(created.id || created._id, formData.scheduledDate, '12:00');
+        if (formData.scheduledDate) {
+          await scheduleItem(selectedContentId, formData.scheduledDate, '12:00');
+        } else if (existingAssignment) {
+          await unassignItem(existingAssignment.id);
         }
-      });
+        toast.success('Deliverable updated successfully!');
+      } else {
+        const created = await createContentItem({
+          title: formData.title,
+          contentType: formData.contentType,
+          status: deliverableStatus,
+          caption: formData.caption,
+          hashtags: parsedHashtags,
+          media: mediaList,
+        });
 
-      toast.success('New deliverable created!');
+        if (formData.scheduledDate && created) {
+          await scheduleItem(created.id || created._id, formData.scheduledDate, '12:00');
+        }
+
+        toast.success('New deliverable created!');
+      }
+      closeEditor();
+    } catch (err) {
+      toast.error(err.message || 'Failed to save deliverable.');
     }
-
-    closeEditor();
   };
 
   const handleUnschedule = () => {

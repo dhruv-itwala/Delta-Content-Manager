@@ -14,7 +14,7 @@ const getAgencyQuery = (agencyId) => {
 
 export const agencyLogin = async (req, res) => {
   try {
-    const { agencyId, password } = req.body;
+    const { agencyId, password, emailOrUsername, email } = req.body;
 
     if (!agencyId || !password) {
       return res.status(400).json({ message: 'Agency ID and Password are required' });
@@ -22,6 +22,7 @@ export const agencyLogin = async (req, res) => {
 
     const cleanId = agencyId.trim().toUpperCase();
     const cleanPass = password.trim();
+    const cleanEmail = (emailOrUsername || email || '').trim().toLowerCase();
 
     let agency = null;
     try {
@@ -38,59 +39,95 @@ export const agencyLogin = async (req, res) => {
       return res.status(403).json({ message: 'This agency account has been suspended. Please contact Admin.' });
     }
 
-    // Verify hashed password using bcrypt.compare
     let isOwnerMatch = false;
-    if (agency.comparePassword && typeof agency.comparePassword === 'function') {
-      isOwnerMatch = await agency.comparePassword(cleanPass);
-    } else if (agency.password) {
-      try {
-        isOwnerMatch = await bcrypt.compare(cleanPass, agency.password);
-      } catch {
-        isOwnerMatch = false;
-      }
-    }
-
-    // Fallback plain check (for demo or legacy mock records)
-    if (!isOwnerMatch && agency.password) {
-      isOwnerMatch = cleanPass === agency.password;
-    }
-
-    // Check if matching any team member's password or email
-    let isMemberMatch = false;
     let matchedMember = null;
 
-    if (!isOwnerMatch && agency.teamMembers?.length) {
-      for (const m of agency.teamMembers) {
-        const matchesIdentity =
-          (emailOrUsername && m.email?.toLowerCase() === emailOrUsername.toLowerCase()) ||
-          m.id === emailOrUsername ||
-          m.email?.toLowerCase() === cleanPass.toLowerCase();
+    // If an email/username was provided
+    if (cleanEmail) {
+      // 1. Is it the agency owner logging in with their email?
+      if (agency.ownerEmail?.toLowerCase() === cleanEmail) {
+        if (agency.comparePassword && typeof agency.comparePassword === 'function') {
+          isOwnerMatch = await agency.comparePassword(cleanPass);
+        } else if (agency.password) {
+          try {
+            isOwnerMatch = await bcrypt.compare(cleanPass, agency.password);
+          } catch {
+            isOwnerMatch = false;
+          }
+          if (!isOwnerMatch) isOwnerMatch = cleanPass === agency.password;
+        }
 
-        if (matchesIdentity) {
+        if (!isOwnerMatch) {
+          return res.status(401).json({ message: 'Invalid Password for Agency Owner.' });
+        }
+      } else {
+        // 2. Must be a Team Member logging in
+        matchedMember = (agency.teamMembers || []).find(
+          (m) => m.email?.toLowerCase() === cleanEmail || m.id === cleanEmail
+        );
+
+        if (!matchedMember) {
+          return res.status(404).json({
+            message: `No team member found with email "${cleanEmail}" under Agency ${cleanId}.`,
+          });
+        }
+
+        // Verify member password
+        let passMatch = false;
+        if (matchedMember.password) {
+          try {
+            passMatch = await bcrypt.compare(cleanPass, matchedMember.password);
+          } catch {
+            passMatch = false;
+          }
+          if (!passMatch) passMatch = cleanPass === matchedMember.password;
+        } else {
+          // If member has no dedicated password, allow agency master password
+          try {
+            passMatch = await bcrypt.compare(cleanPass, agency.password);
+          } catch {
+            passMatch = cleanPass === agency.password;
+          }
+        }
+
+        if (!passMatch) {
+          return res.status(401).json({ message: `Invalid Password for ${matchedMember.name}.` });
+        }
+      }
+    } else {
+      // No email provided -> check Owner first
+      if (agency.comparePassword && typeof agency.comparePassword === 'function') {
+        isOwnerMatch = await agency.comparePassword(cleanPass);
+      } else if (agency.password) {
+        try {
+          isOwnerMatch = await bcrypt.compare(cleanPass, agency.password);
+        } catch {
+          isOwnerMatch = false;
+        }
+        if (!isOwnerMatch) isOwnerMatch = cleanPass === agency.password;
+      }
+
+      // If owner password did not match, check if password matches any team member
+      if (!isOwnerMatch && agency.teamMembers?.length) {
+        for (const m of agency.teamMembers) {
           if (m.password) {
-            let passMatch = false;
+            let memberPassMatch = false;
             try {
-              passMatch = await bcrypt.compare(cleanPass, m.password);
+              memberPassMatch = await bcrypt.compare(cleanPass, m.password);
             } catch {
-              passMatch = false;
+              memberPassMatch = false;
             }
-            if (passMatch || cleanPass === m.password) {
-              isMemberMatch = true;
+            if (memberPassMatch || cleanPass === m.password) {
               matchedMember = m;
               break;
             }
-          } else {
-            // Member has no password set, allowed via agency login
-            isMemberMatch = true;
-            matchedMember = m;
-            break;
           }
         }
       }
     }
 
-    if (!isOwnerMatch && !isMemberMatch) {
-      return res.status(401).json({ message: 'Invalid Agency Password' });
+    if (!isOwnerMatch && !matchedMember) {
+      return res.status(401).json({ message: 'Invalid Agency ID or Password.' });
     }
 
     const authenticatedUser = isOwnerMatch

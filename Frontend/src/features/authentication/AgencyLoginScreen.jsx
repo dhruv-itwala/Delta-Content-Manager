@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Building2, Lock, Eye, EyeOff, AlertCircle, Check, Sparkles, ExternalLink } from 'lucide-react';
+import { Building2, Lock, Eye, EyeOff, AlertCircle, Check, Sparkles, Mail, Users } from 'lucide-react';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import { api } from '../../services/api';
 import styles from './AgencyLoginScreen.module.css';
@@ -8,7 +8,9 @@ import styles from './AgencyLoginScreen.module.css';
 export default function AgencyLoginScreen() {
   const { setAgency, setCurrentUser } = usePlannerStore();
 
+  const [loginType, setLoginType] = useState('owner'); // 'owner' | 'team'
   const [agencyId, setAgencyId] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -17,8 +19,22 @@ export default function AgencyLoginScreen() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!agencyId.trim() || !password.trim()) {
-      const msg = 'Please enter both your Agency ID and Password.';
+    if (!agencyId.trim()) {
+      const msg = 'Please enter your Agency ID.';
+      setErrorMsg(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (loginType === 'team' && !email.trim()) {
+      const msg = 'Please enter your team member email address.';
+      setErrorMsg(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (!password.trim()) {
+      const msg = 'Please enter your password.';
       setErrorMsg(msg);
       toast.error(msg);
       return;
@@ -29,10 +45,13 @@ export default function AgencyLoginScreen() {
     setSuccessMsg('');
 
     try {
-      const res = await api.agency.login({
+      const payload = {
         agencyId: agencyId.trim().toUpperCase(),
         password: password.trim(),
-      });
+        ...(loginType === 'team' && email.trim() ? { email: email.trim().toLowerCase() } : {}),
+      };
+
+      const res = await api.agency.login(payload);
 
       if (res.data?.success) {
         if (res.data.token) {
@@ -40,7 +59,9 @@ export default function AgencyLoginScreen() {
         }
         setAgency(res.data.agency);
         setCurrentUser(res.data.user);
-        const welcomeText = `Welcome back to ${res.data.agency.name}!`;
+        const welcomeText = res.data.user?.name
+          ? `Welcome back, ${res.data.user.name} (${res.data.user.role})!`
+          : `Welcome back to ${res.data.agency.name}!`;
         setSuccessMsg(welcomeText);
         toast.success(welcomeText);
       }
@@ -48,7 +69,7 @@ export default function AgencyLoginScreen() {
       console.warn('Agency login error:', err);
       const errMsg =
         err.response?.data?.message ||
-        'Invalid Agency ID or Password. Please contact your Super Admin.';
+        'Invalid credentials. Please verify your Agency ID, email, and password.';
       setErrorMsg(errMsg);
       toast.error(errMsg);
     } finally {
@@ -65,7 +86,7 @@ export default function AgencyLoginScreen() {
           </div>
           <h2 className={styles.appName}>Delta Content Manager</h2>
           <p className={styles.appSubtitle}>
-            Agency Workspace Portal &bull; Enter your Agency credentials to access client calendars and planning boards.
+            Agency Workspace Portal &bull; Sign in to access multi-brand content calendars and planning trays.
           </p>
         </div>
 
@@ -84,6 +105,34 @@ export default function AgencyLoginScreen() {
         )}
 
         <form onSubmit={handleSubmit} className={styles.loginForm}>
+          {/* Role Mode Selector */}
+          <div className={styles.tabContainer}>
+            <button
+              type="button"
+              className={`${styles.tabBtn} ${loginType === 'owner' ? styles.activeTab : ''}`}
+              onClick={() => {
+                setLoginType('owner');
+                setErrorMsg('');
+              }}
+            >
+              <Building2 size={15} />
+              <span>Agency Owner</span>
+            </button>
+
+            <button
+              type="button"
+              className={`${styles.tabBtn} ${loginType === 'team' ? styles.activeTab : ''}`}
+              onClick={() => {
+                setLoginType('team');
+                setErrorMsg('');
+              }}
+            >
+              <Users size={15} />
+              <span>Team Member</span>
+            </button>
+          </div>
+
+          {/* Agency ID */}
           <div className={styles.formGroup}>
             <label className={styles.formLabel}>Agency ID (Provided by Super Admin)</label>
             <div className={styles.inputWrapper}>
@@ -99,10 +148,39 @@ export default function AgencyLoginScreen() {
                 autoFocus
               />
             </div>
+            <span className={styles.fieldHint}>
+              {loginType === 'owner'
+                ? 'Your unique agency workspace identifier.'
+                : 'Ask your Agency Owner or Admin for your agency code.'}
+            </span>
           </div>
 
+          {/* Team Member Email (Only shown for Team Member login) */}
+          {loginType === 'team' && (
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>Your Work Email Address</label>
+              <div className={styles.inputWrapper}>
+                <Mail size={16} className={styles.inputIcon} />
+                <input
+                  type="email"
+                  placeholder="designer@agency.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={styles.textInput}
+                  required
+                />
+              </div>
+              <span className={styles.fieldHint}>
+                The email your Agency Owner used when creating your team account.
+              </span>
+            </div>
+          )}
+
+          {/* Password */}
           <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Agency Owner or Team Password</label>
+            <label className={styles.formLabel}>
+              {loginType === 'owner' ? 'Agency Owner Master Password' : 'Your Account Password'}
+            </label>
             <div className={styles.inputWrapper}>
               <Lock size={16} className={styles.inputIcon} />
               <input
@@ -126,11 +204,16 @@ export default function AgencyLoginScreen() {
 
           <button type="submit" disabled={loading} className={styles.submitBtn}>
             <Lock size={16} />
-            <span>{loading ? 'Authenticating Agency...' : 'Unlock Agency Workspace'}</span>
+            <span>
+              {loading
+                ? 'Authenticating...'
+                : loginType === 'owner'
+                ? 'Unlock Agency Workspace'
+                : 'Sign In as Team Member'}
+            </span>
           </button>
         </form>
       </div>
     </div>
   );
 }
-

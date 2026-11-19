@@ -52,8 +52,8 @@ const contentItemSchema = new mongoose.Schema(
     hashtags: [{ type: String, trim: true }],
     status: {
       type: String,
-      enum: ['draft', 'in-review', 'ready', 'scheduled', 'published'],
-      default: 'draft',
+      enum: ['unassigned', 'assigned'],
+      default: 'unassigned',
       index: true,
     },
     suggestedDate: {
