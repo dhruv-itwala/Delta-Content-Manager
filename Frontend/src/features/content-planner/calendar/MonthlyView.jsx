@@ -15,6 +15,7 @@ import styles from './Calendar.module.css';
 export default function MonthlyView({
   currentDate,
   scheduledItems,
+  isLoading,
   onPostClick,
   onUnschedule,
   onQuickAdd,
@@ -45,6 +46,7 @@ export default function MonthlyView({
           </div>
         ))}
       </div>
+      {isLoading && <div className={styles.loadingBar} />}
 
       {/* Days Grid */}
       <div className={styles.daysGrid}>

@@ -1,13 +1,41 @@
+import mongoose from 'mongoose';
 import { CalendarPlan } from '../models/CalendarPlan.js';
+import { CalendarAssignment } from '../models/CalendarAssignment.js';
 import { calendarService } from '../services/calendarService.js';
 
 export const getBrandPlans = async (req, res) => {
   try {
     const { brandId } = req.params;
-    const plans = await CalendarPlan.find({ brandId }).sort({ year: -1, month: -1 });
+    const { month, year } = req.query;
+    let query = { brandId };
+
+    if (month !== undefined && year !== undefined) {
+      query.month = Number(month);
+      query.year = Number(year);
+    }
+
+    const plans = await CalendarPlan.find(query).sort({ year: -1, month: -1 });
     res.status(200).json({ success: true, count: plans.length, data: plans });
   } catch (error) {
     res.status(500).json({ message: 'Failed to retrieve plans.', error: error.message });
+  }
+};
+
+export const getAssignments = async (req, res) => {
+  try {
+    const { brandId, calendarPlanId, month, year } = req.query;
+    let query = {};
+    if (brandId) query.brandId = brandId;
+    if (calendarPlanId) query.calendarPlanId = calendarPlanId;
+    if (month !== undefined && year !== undefined) {
+      const mStr = String(Number(month) + 1).padStart(2, '0');
+      const prefix = `${year}-${mStr}`;
+      query.scheduledDate = { $regex: `^${prefix}` };
+    }
+    const assignments = await CalendarAssignment.find(query).sort({ sequencePosition: 1 });
+    res.status(200).json({ success: true, count: assignments.length, data: assignments });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to retrieve assignments.', error: error.message });
   }
 };
 

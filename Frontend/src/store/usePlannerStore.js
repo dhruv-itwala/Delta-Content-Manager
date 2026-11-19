@@ -62,12 +62,12 @@ export const usePlannerStore = create(
         }
       },
 
-      // Clean Data entities
-      organizations: initialOrganizations,
-      brands: initialBrands,
-      plans: initialPlans,
-      contentItems: initialContentItems,
-      assignments: initialAssignments,
+      // Clean Data entities (Fetched dynamically from MongoDB Backend)
+      organizations: [],
+      brands: [],
+      plans: [],
+      contentItems: [],
+      assignments: [],
 
       // Team Members
       teamMembers: [],
@@ -141,6 +141,7 @@ export const usePlannerStore = create(
 
       // Google Sheet Automatic Background Synchronization
       isAutoSyncing: false,
+      isLoadingMonthData: false,
       autoSyncStatus: '',
       autoSyncError: '',
       autoSyncBrandSheet: async (targetBrandId = null, options = {}) => {
@@ -257,9 +258,13 @@ export const usePlannerStore = create(
                 id: itemId,
                 organizationId: brand.organizationId || state.activeOrgId,
                 brandId: brand.id,
+                calendarPlanId: targetPlan.id,
+                month,
+                year,
                 title: cleanTitle,
                 contentType: row.contentType || 'single',
-                status: row.scheduledDate ? 'scheduled' : 'ready',
+                status: 'ready', // All imported deliverables start as ready; scheduling is strictly manual
+                suggestedDate: row.scheduledDate || null,
                 platform: 'instagram',
                 caption: cleanCaption,
                 hashtags: row.hashtags || [],
@@ -268,26 +273,39 @@ export const usePlannerStore = create(
                   : [],
                 createdAt: new Date().toISOString(),
               };
-              newContentItems.push(item);
 
-              if (row.scheduledDate) {
-                newAssignments.push({
-                  id: `assign_${Date.now()}_${pos}`,
-                  organizationId: brand.organizationId || state.activeOrgId,
-                  brandId: brand.id,
-                  calendarPlanId: targetPlan.id,
-                  contentItemId: itemId,
-                  scheduledDate: row.scheduledDate,
-                  publishTime: '12:00',
-                  sequencePosition: pos++,
-                  status: 'scheduled',
-                });
+              try {
+                const res = await api.content.create(item);
+                if (res.data?.data) {
+                  item.id = res.data.data._id || item.id;
+                  item._id = res.data.data._id;
+                }
+              } catch (e) {
+                console.warn('[Sync Item Backend Save Notice]', e.message);
+              }
+
+              newContentItems.push(item);
+            }
+
+            // Deduplicate items in store by ID and title
+            const mergedItems = [...newContentItems, ...keepContentItems];
+            const seenIds = new Set();
+            const seenTitles = new Set();
+            const dedupedContentItems = [];
+
+            for (const it of mergedItems) {
+              const idStr = String(it._id || it.id);
+              const titleKey = `${it.brandId}_${it.month}_${it.year}_${it.title}`;
+              if (!seenIds.has(idStr) && !seenTitles.has(titleKey)) {
+                seenIds.add(idStr);
+                seenTitles.add(titleKey);
+                dedupedContentItems.push(it);
               }
             }
 
             set((prev) => ({
-              contentItems: [...newContentItems, ...keepContentItems],
-              assignments: [...keepAssignments, ...newAssignments],
+              contentItems: dedupedContentItems,
+              assignments: keepAssignments,
               brands: prev.brands.map((b) =>
                 b.id === brand.id
                   ? {
@@ -322,8 +340,8 @@ export const usePlannerStore = create(
       pushToGoogleSheet: async (targetBrandId = null, forcedTab = null) => {
         const state = get();
         const brandId = targetBrandId || state.activeBrandId;
-        const brand = state.brands.find((b) => b.id === brandId);
-        if (!brand || !brand.googleSheetLink || !brand.googleServiceAccountJson) return null;
+        const brand = state.brands.find((b) => b.id === brandId || b._id === brandId);
+        if (!brand || !brand.googleSheetLink) return null;
 
         set({ isPushingToSheet: true });
 
@@ -338,13 +356,21 @@ export const usePlannerStore = create(
         // Get brand assignments for active month
         const brandAssignments = state.assignments
           .filter((a) => {
-            if (a.brandId !== brand.id) return false;
+            const matchBrand =
+              a.brandId === brand.id ||
+              a.brandId === brand.id?.toString() ||
+              a.brandId === brand._id ||
+              a.brandId === brand._id?.toString();
+            if (!matchBrand) return false;
             if (!a.scheduledDate) return false;
             const d = new Date(a.scheduledDate);
             return d.getMonth() === month && d.getFullYear() === year;
           })
           .map((a) => {
-            const item = state.contentItems.find((ci) => ci.id === a.contentItemId) || {};
+            const cId = String(a.contentItemId?._id || a.contentItemId || '');
+            const item =
+              state.contentItems.find((ci) => String(ci._id || ci.id) === cId) ||
+              (typeof a.contentItemId === 'object' ? a.contentItemId : {});
             return {
               scheduledDate: a.scheduledDate,
               contentItemId: item,
@@ -353,7 +379,7 @@ export const usePlannerStore = create(
 
         try {
           const res = await api.google.write({
-            brandId: brand.id,
+            brandId: brand._id || brand.id,
             sheetUrl: brand.googleSheetLink,
             serviceAccount: brand.googleServiceAccountJson,
             tabName,
@@ -367,7 +393,7 @@ export const usePlannerStore = create(
               isPushingToSheet: false,
               lastSheetPushResult: json.data,
               brands: prev.brands.map((b) =>
-                b.id === brand.id
+                b.id === brand.id || b._id === brand.id
                   ? {
                       ...b,
                       lastUpdatedSheetAt: new Date().toISOString(),
@@ -382,7 +408,7 @@ export const usePlannerStore = create(
             return null;
           }
         } catch (err) {
-          console.warn('[Auto-Push To Google Sheet Notice]', err.message);
+          console.warn('[Real-Time Push To Google Sheet Notice]', err.message);
           set({ isPushingToSheet: false });
           return null;
         }
@@ -392,11 +418,11 @@ export const usePlannerStore = create(
       triggerAutoPushIfConfigured: () => {
         const state = get();
         const brand = state.getActiveBrand();
-        if (brand?.googleSheetLink && brand?.googleServiceAccountJson) {
+        if (brand?.googleSheetLink) {
           if (window._autoPushTimeout) clearTimeout(window._autoPushTimeout);
           window._autoPushTimeout = setTimeout(() => {
             get().pushToGoogleSheet();
-          }, 800);
+          }, 400);
         }
       },
 
@@ -415,11 +441,23 @@ export const usePlannerStore = create(
               id: b._id || b.id,
               slug: b.slug || b.handle?.replace(/^@/, '') || b.name?.toLowerCase().replace(/[^a-z0-9]/g, '-'),
             }));
+
+            // Deduplicate brands
+            const seenBrandIds = new Set();
+            const uniqueBrands = [];
+            for (const b of backendBrands) {
+              const bId = String(b.id);
+              if (!seenBrandIds.has(bId)) {
+                seenBrandIds.add(bId);
+                uniqueBrands.push(b);
+              }
+            }
+
             set((state) => ({
-              brands: backendBrands,
-              activeBrandId: backendBrands.some((b) => b.id === state.activeBrandId || b._id === state.activeBrandId)
+              brands: uniqueBrands,
+              activeBrandId: uniqueBrands.some((b) => b.id === state.activeBrandId || b._id === state.activeBrandId)
                 ? state.activeBrandId
-                : backendBrands[0]?.id || null,
+                : uniqueBrands[0]?.id || null,
             }));
           }
         } catch (e) {
@@ -556,22 +594,153 @@ export const usePlannerStore = create(
         });
       },
 
+      fetchMonthData: async (brandId, month, year) => {
+        if (!brandId) return;
+        set({ isLoadingMonthData: true });
+        try {
+          const state = get();
+          const m = month !== undefined ? month : (state.currentDate ? state.currentDate.getMonth() : new Date().getMonth());
+          const y = year !== undefined ? year : (state.currentDate ? state.currentDate.getFullYear() : new Date().getFullYear());
+
+          const monthNames = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December',
+          ];
+
+          // 1. Resolve or create plan for this brand & month
+          let targetPlan = state.plans.find(
+            (p) => (p.brandId === brandId || p.brandId === brandId.toString()) && p.month === m && p.year === y
+          );
+
+          if (!targetPlan) {
+            const planData = {
+              brandId,
+              organizationId: state.activeOrgId,
+              title: `${monthNames[m]} ${y}`,
+              month: m,
+              year: y,
+              status: 'active',
+            };
+            try {
+              const res = await api.calendars.create(planData);
+              if (res.data?.success && res.data.data) {
+                targetPlan = {
+                  ...res.data.data,
+                  id: res.data.data._id || res.data.data.id,
+                };
+              }
+            } catch (e) {
+              // offline or fallback
+            }
+            if (!targetPlan) {
+              targetPlan = {
+                id: `plan_${brandId}_${y}_${m}`,
+                ...planData,
+              };
+            }
+            set((prev) => ({
+              plans: [...prev.plans.filter((p) => p.id !== targetPlan.id), targetPlan],
+              activePlanId: targetPlan.id,
+            }));
+          } else {
+            set({ activePlanId: targetPlan.id });
+          }
+
+          // 2. Fetch deliverables for this brand & month from backend
+          try {
+            const res = await api.brands.getContent(brandId, { month: m, year: y });
+            if (res.data?.data && Array.isArray(res.data.data)) {
+              const fetchedItems = res.data.data.map((item) => ({
+                ...item,
+                id: item._id || item.id,
+              }));
+
+              // Deduplicate fetched items by ID and title
+              const seenIds = new Set();
+              const seenTitles = new Set();
+              const uniqueFetched = [];
+
+              for (const it of fetchedItems) {
+                const idStr = String(it._id || it.id);
+                const titleKey = `${it.brandId}_${it.month}_${it.year}_${it.title}`;
+                if (!seenIds.has(idStr) && !seenTitles.has(titleKey)) {
+                  seenIds.add(idStr);
+                  seenTitles.add(titleKey);
+                  uniqueFetched.push(it);
+                }
+              }
+
+              set((prev) => {
+                const otherItems = prev.contentItems.filter(
+                  (ci) =>
+                    (ci.brandId !== brandId && ci.brandId !== brandId.toString()) ||
+                    ci.month !== m ||
+                    ci.year !== y
+                );
+                return { contentItems: [...otherItems, ...uniqueFetched] };
+              });
+            }
+          } catch (e) {
+            console.warn('[Fetch Month Content Warning]', e.message);
+          }
+
+          // 3. Fetch calendar assignments for this brand & month from backend
+          try {
+            const res = await api.assignments.getAll({ brandId, month: m, year: y });
+            if (res.data?.data && Array.isArray(res.data.data)) {
+              const fetchedAssignments = res.data.data.map((a) => ({
+                ...a,
+                id: a._id || a.id,
+              }));
+              set((prev) => {
+                const mStr = String(m + 1).padStart(2, '0');
+                const prefix = `${y}-${mStr}`;
+                const seenAIds = new Set();
+                const seenContentIds = new Set();
+                const uniqueAssignments = [];
+
+                for (const a of fetchedAssignments) {
+                  const aId = String(a._id || a.id);
+                  const cId = String(a.contentItemId?._id || a.contentItemId);
+                  if (!seenAIds.has(aId) && !seenContentIds.has(cId)) {
+                    seenAIds.add(aId);
+                    seenContentIds.add(cId);
+                    uniqueAssignments.push(a);
+                  }
+                }
+
+                const otherAssignments = prev.assignments.filter(
+                  (a) =>
+                    (a.brandId !== brandId && a.brandId !== brandId.toString()) ||
+                    !a.scheduledDate ||
+                    !a.scheduledDate.startsWith(prefix)
+                );
+                return { assignments: [...otherAssignments, ...uniqueAssignments] };
+              });
+            }
+          } catch (e) {
+            console.warn('[Fetch Month Assignments Warning]', e.message);
+          }
+        } finally {
+          set({ isLoadingMonthData: false });
+        }
+      },
+
       setActiveBrandId: (brandId) => {
         const state = get();
-        const brandPlans = state.plans.filter((p) => p.brandId === brandId);
-        const firstPlan = brandPlans.length > 0 ? brandPlans[0] : null;
-
         set({
           activeBrandId: brandId,
-          activePlanId: firstPlan ? firstPlan.id : null,
           selectedContentId: null,
           isEditorOpen: false,
         });
 
+        const d = state.currentDate || new Date();
+        get().fetchMonthData(brandId, d.getMonth(), d.getFullYear());
+
         // Auto-sync on brand switch if brand has attached Google Sheet
         const brand = state.brands.find((b) => b.id === brandId);
         if (brand?.googleSheetLink) {
-          setTimeout(() => get().autoSyncBrandSheet(brandId), 100);
+          setTimeout(() => get().autoSyncBrandSheet(brandId, { month: d.getMonth(), year: d.getFullYear() }), 100);
         }
       },
 
@@ -581,16 +750,19 @@ export const usePlannerStore = create(
       setCurrentDate: (date) => {
         set({ currentDate: date });
         const state = get();
-        const brand = state.getActiveBrand();
-        if (brand?.googleSheetLink) {
-          setTimeout(
-            () =>
-              get().autoSyncBrandSheet(brand.id, {
-                month: date.getMonth(),
-                year: date.getFullYear(),
-              }),
-            150
-          );
+        if (state.activeBrandId) {
+          get().fetchMonthData(state.activeBrandId, date.getMonth(), date.getFullYear());
+          const brand = state.getActiveBrand();
+          if (brand?.googleSheetLink) {
+            setTimeout(
+              () =>
+                get().autoSyncBrandSheet(brand.id, {
+                  month: date.getMonth(),
+                  year: date.getFullYear(),
+                }),
+              150
+            );
+          }
         }
       },
       toggleSidebar: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
@@ -620,18 +792,26 @@ export const usePlannerStore = create(
       closeImportModal: () => set({ isImportModalOpen: false }),
 
       // Content Operations
-      createContentItem: (itemData) => {
+      createContentItem: async (itemData) => {
         const state = get();
-        const newItem = {
-          id: `item_${Date.now()}`,
+        const d = state.currentDate || new Date();
+        const month = itemData.month !== undefined ? itemData.month : d.getMonth();
+        const year = itemData.year !== undefined ? itemData.year : d.getFullYear();
+        const planId = itemData.calendarPlanId || state.activePlanId;
+
+        const payload = {
           organizationId: state.activeOrgId,
           brandId: state.activeBrandId,
+          calendarPlanId: planId,
+          month,
+          year,
           title: itemData.title || 'Untitled Deliverable',
           contentType: itemData.contentType || 'single',
-          status: itemData.status || 'draft',
+          status: itemData.status || 'ready',
           platform: 'instagram',
           caption: itemData.caption || '',
           hashtags: itemData.hashtags || [],
+          suggestedDate: itemData.suggestedDate || '',
           media: itemData.media?.length
             ? itemData.media
             : [
@@ -641,29 +821,61 @@ export const usePlannerStore = create(
                   isCover: true,
                 },
               ],
+        };
+
+        let savedItem = null;
+        try {
+          const res = await api.content.create(payload);
+          if (res.data?.data) {
+            savedItem = {
+              ...res.data.data,
+              id: res.data.data._id || res.data.data.id,
+            };
+          }
+        } catch (e) {
+          console.warn('[Create Content API Notice]', e.message);
+        }
+
+        const newItem = savedItem || {
+          id: `item_${Date.now()}`,
+          ...payload,
           createdAt: new Date().toISOString(),
         };
 
-        set((state) => ({
-          contentItems: [newItem, ...state.contentItems],
+        set((s) => ({
+          contentItems: [newItem, ...s.contentItems],
         }));
 
         return newItem;
       },
 
-      updateContentItem: (itemId, updates) => {
+      updateContentItem: async (itemId, updates) => {
+        try {
+          await api.content.update(itemId, updates);
+        } catch (e) {
+          console.warn('[Update Content API Notice]', e.message);
+        }
+
         set((state) => ({
           contentItems: state.contentItems.map((item) =>
-            item.id === itemId ? { ...item, ...updates, updatedAt: new Date().toISOString() } : item
+            item.id === itemId || item._id === itemId
+              ? { ...item, ...updates, updatedAt: new Date().toISOString() }
+              : item
           ),
         }));
         get().triggerAutoPushIfConfigured();
       },
 
-      deleteContentItem: (itemId) => {
+      deleteContentItem: async (itemId) => {
+        try {
+          await api.content.delete(itemId);
+        } catch (e) {
+          console.warn('[Delete Content API Notice]', e.message);
+        }
+
         set((state) => ({
-          contentItems: state.contentItems.filter((i) => i.id !== itemId),
-          assignments: state.assignments.filter((a) => a.contentItemId !== itemId),
+          contentItems: state.contentItems.filter((i) => i.id !== itemId && i._id !== itemId),
+          assignments: state.assignments.filter((a) => a.contentItemId !== itemId && a.contentItemId?._id !== itemId),
           selectedContentId: state.selectedContentId === itemId ? null : state.selectedContentId,
           isEditorOpen: state.selectedContentId === itemId ? false : state.isEditorOpen,
         }));
@@ -671,12 +883,36 @@ export const usePlannerStore = create(
       },
 
       // Scheduling & Assignment Operations
-      scheduleItem: (contentItemId, dateStr, publishTime = '12:00') => {
+      scheduleItem: async (contentItemId, dateStr, publishTime = '12:00') => {
         const state = get();
         if (!state.activeBrandId || !state.activePlanId) return;
 
+        const payload = {
+          organizationId: state.activeOrgId,
+          brandId: state.activeBrandId,
+          calendarPlanId: state.activePlanId,
+          contentItemId,
+          scheduledDate: dateStr,
+          publishTime,
+        };
+
+        let savedAssignment = null;
+        try {
+          const res = await api.assignments.schedule(payload);
+          if (res.data?.data) {
+            savedAssignment = {
+              ...res.data.data,
+              id: res.data.data._id || res.data.data.id,
+            };
+          }
+        } catch (e) {
+          console.warn('[Schedule API Notice]', e.message);
+        }
+
         const existingIndex = state.assignments.findIndex(
-          (a) => a.contentItemId === contentItemId && a.calendarPlanId === state.activePlanId
+          (a) =>
+            (a.contentItemId === contentItemId || a.contentItemId?._id === contentItemId) &&
+            a.calendarPlanId === state.activePlanId
         );
 
         const brandAssignments = state.assignments.filter(
@@ -687,13 +923,14 @@ export const usePlannerStore = create(
           const updated = [...state.assignments];
           updated[existingIndex] = {
             ...updated[existingIndex],
+            ...(savedAssignment || {}),
             scheduledDate: dateStr,
             publishTime,
             status: 'scheduled',
           };
           set({ assignments: updated });
         } else {
-          const newAssignment = {
+          const newAssignment = savedAssignment || {
             id: `assign_${Date.now()}`,
             organizationId: state.activeOrgId,
             brandId: state.activeBrandId,
@@ -705,10 +942,10 @@ export const usePlannerStore = create(
             status: 'scheduled',
           };
 
-          set((state) => ({
-            assignments: [...state.assignments, newAssignment],
-            contentItems: state.contentItems.map((item) =>
-              item.id === contentItemId && item.status === 'draft'
+          set((s) => ({
+            assignments: [...s.assignments, newAssignment],
+            contentItems: s.contentItems.map((item) =>
+              item.id === contentItemId || item._id === contentItemId
                 ? { ...item, status: 'scheduled' }
                 : item
             ),
@@ -717,10 +954,19 @@ export const usePlannerStore = create(
         get().triggerAutoPushIfConfigured();
       },
 
-      rescheduleItem: (assignmentId, newDateStr, newTime) => {
+      rescheduleItem: async (assignmentId, newDateStr, newTime) => {
+        try {
+          await api.assignments.reschedule(assignmentId, {
+            scheduledDate: newDateStr,
+            ...(newTime ? { publishTime: newTime } : {}),
+          });
+        } catch (e) {
+          console.warn('[Reschedule API Notice]', e.message);
+        }
+
         set((state) => ({
           assignments: state.assignments.map((a) =>
-            a.id === assignmentId
+            a.id === assignmentId || a._id === assignmentId
               ? {
                   ...a,
                   scheduledDate: newDateStr,
@@ -732,10 +978,16 @@ export const usePlannerStore = create(
         get().triggerAutoPushIfConfigured();
       },
 
-      unassignItem: (assignmentId) => {
+      unassignItem: async (assignmentId) => {
+        try {
+          await api.assignments.unassign(assignmentId);
+        } catch (e) {
+          console.warn('[Unassign API Notice]', e.message);
+        }
+
         set((state) => {
-          const assignment = state.assignments.find((a) => a.id === assignmentId);
-          const remaining = state.assignments.filter((a) => a.id !== assignmentId);
+          const assignment = state.assignments.find((a) => a.id === assignmentId || a._id === assignmentId);
+          const remaining = state.assignments.filter((a) => a.id !== assignmentId && a._id !== assignmentId);
 
           let counter = 1;
           const reindexed = remaining.map((a) => {
@@ -748,7 +1000,8 @@ export const usePlannerStore = create(
           return {
             assignments: reindexed,
             contentItems: state.contentItems.map((item) =>
-              item.id === assignment?.contentItemId && item.status === 'scheduled'
+              (item.id === assignment?.contentItemId || item._id === assignment?.contentItemId) &&
+              item.status === 'scheduled'
                 ? { ...item, status: 'ready' }
                 : item
             ),
@@ -799,15 +1052,35 @@ export const usePlannerStore = create(
 
       getScheduledItems: () => {
         const state = get();
-        if (!state.activeBrandId || !state.activePlanId) return [];
+        if (!state.activeBrandId) return [];
 
-        const brandAssignments = state.assignments.filter(
-          (a) => a.brandId === state.activeBrandId && a.calendarPlanId === state.activePlanId
-        );
+        const d = state.currentDate || new Date();
+        const mStr = String(d.getMonth() + 1).padStart(2, '0');
+        const monthPrefix = `${d.getFullYear()}-${mStr}`;
+
+        const seenScheduledContent = new Set();
+        const brandAssignments = state.assignments.filter((a) => {
+          const matchBrand =
+            a.brandId === state.activeBrandId ||
+            a.brandId === state.activeBrandId?.toString() ||
+            a.brandId?._id === state.activeBrandId;
+          const matchDate = a.scheduledDate && a.scheduledDate.startsWith(monthPrefix);
+          if (!matchBrand || !matchDate) return false;
+
+          const cId = (a.contentItemId?._id || a.contentItemId || '').toString();
+          if (seenScheduledContent.has(cId)) return false;
+          seenScheduledContent.add(cId);
+          return true;
+        });
 
         return brandAssignments
           .map((assignment) => {
-            const item = state.contentItems.find((ci) => ci.id === assignment.contentItemId);
+            const item = state.contentItems.find(
+              (ci) =>
+                ci.id === assignment.contentItemId ||
+                ci._id === assignment.contentItemId ||
+                ci.id === assignment.contentItemId?._id
+            );
             if (!item) return null;
             return {
               ...item,
@@ -821,21 +1094,12 @@ export const usePlannerStore = create(
         const state = get();
         const scheduled = state.getScheduledItems();
 
-        if (state.feedMode === 'publishing') {
-          return [...scheduled].sort((a, b) => {
-            if (a.assignment.scheduledDate !== b.assignment.scheduledDate) {
-              return a.assignment.scheduledDate.localeCompare(b.assignment.scheduledDate);
-            }
-            return (a.assignment.sequencePosition || 0) - (b.assignment.sequencePosition || 0);
-          });
-        } else {
-          return [...scheduled].sort((a, b) => {
-            if (a.assignment.scheduledDate !== b.assignment.scheduledDate) {
-              return b.assignment.scheduledDate.localeCompare(a.assignment.scheduledDate);
-            }
-            return (b.assignment.sequencePosition || 0) - (a.assignment.sequencePosition || 0);
-          });
-        }
+        // Instagram feed reverse order: newest post on top-left (Tile 1), pushing older posts down/right
+        return [...scheduled].sort((a, b) => {
+          const dateDiff = (b.assignment?.scheduledDate || '').localeCompare(a.assignment?.scheduledDate || '');
+          if (dateDiff !== 0) return dateDiff;
+          return (b.assignment?.sequencePosition || 0) - (a.assignment?.sequencePosition || 0);
+        });
       },
 
       cleanupCorruptItems: () => {
@@ -850,44 +1114,58 @@ export const usePlannerStore = create(
         const state = get();
         if (!state.activeBrandId) return [];
 
+        const d = state.currentDate || new Date();
+        const currentMonth = d.getMonth();
+        const currentYear = d.getFullYear();
+
         // All items that are scheduled in any calendar assignment for this brand
         const allScheduledItemIds = new Set(
           state.assignments
-            .filter((a) => a.brandId === state.activeBrandId && a.scheduledDate)
-            .map((a) => a.contentItemId)
+            .filter(
+              (a) =>
+                (a.brandId === state.activeBrandId ||
+                  a.brandId === state.activeBrandId?.toString() ||
+                  a.brandId?._id === state.activeBrandId) &&
+                a.scheduledDate
+            )
+            .map((a) => (a.contentItemId?._id || a.contentItemId || '').toString())
         );
 
+        const seenUnscheduledKeys = new Set();
         return state.contentItems.filter((item) => {
-          if (item.brandId !== state.activeBrandId) return false;
+          const itemBrandId = (item.brandId?._id || item.brandId || '').toString();
+          const targetBrandId = (state.activeBrandId?._id || state.activeBrandId || '').toString();
+          if (itemBrandId !== targetBrandId) return false;
+
+          // Scope deliverables strictly to the currently selected month and year
+          if (item.month !== undefined && item.year !== undefined) {
+            if (item.month !== currentMonth || item.year !== currentYear) return false;
+          }
+
           // Filter out corrupt ghost items with missing or literal 'undefined' titles
           if (!item.title || item.title === 'undefined' || item.title === 'null') return false;
           // Filter out items already assigned in calendar
-          if (allScheduledItemIds.has(item.id)) return false;
+          const itemIdStr = (item._id || item.id || '').toString();
+          if (allScheduledItemIds.has(itemIdStr)) return false;
           // Filter out items explicitly marked scheduled
           if (item.status === 'scheduled') return false;
+
+          // Deduplicate identical items in tray
+          const dedupeKey = `${item.title}_${item.contentType}_${item.suggestedDate || ''}`;
+          if (seenUnscheduledKeys.has(itemIdStr) || seenUnscheduledKeys.has(dedupeKey)) return false;
+          seenUnscheduledKeys.add(itemIdStr);
+          seenUnscheduledKeys.add(dedupeKey);
+
           return true;
         });
       },
     }),
     {
-      name: 'delta_content_manager_store_v4',
+      name: 'delta_content_manager_store_v5',
       partialize: (state) => ({
-        activeModule: state.activeModule,
         currentAgency: state.currentAgency,
         adminUser: state.adminUser,
         currentUser: state.currentUser,
-        organizations: state.organizations,
-        brands: state.brands,
-        plans: state.plans,
-        contentItems: state.contentItems,
-        assignments: state.assignments,
-        teamMembers: state.teamMembers,
-        libraryAssets: state.libraryAssets,
-        googleConfig: state.googleConfig,
-        activeBrandId: state.activeBrandId,
-        activePlanId: state.activePlanId,
-        currentView: state.currentView,
-        feedMode: state.feedMode,
       }),
     }
   )

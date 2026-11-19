@@ -5,8 +5,14 @@ import { ActivityLog } from '../models/ActivityLog.js';
 export const calendarService = {
   // Schedule a deliverable into a calendar date
   async scheduleDeliverable({ organizationId, brandId, calendarPlanId, contentItemId, scheduledDate, publishTime = '12:00', userId }) {
-    // Check if deliverable already assigned in this plan
-    let assignment = await CalendarAssignment.findOne({ calendarPlanId, contentItemId });
+    // Check if deliverable already assigned in this plan or brand
+    let assignment = await CalendarAssignment.findOne({
+      $or: [
+        { calendarPlanId, contentItemId },
+        { brandId, contentItemId },
+        ...(contentItemId ? [{ brandId, contentItemId: contentItemId.toString() }] : []),
+      ],
+    });
 
     if (assignment) {
       assignment.scheduledDate = scheduledDate;

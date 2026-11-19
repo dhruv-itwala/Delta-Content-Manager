@@ -24,6 +24,19 @@
   z-index: 10;
 }
 
+.loadingBar {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--terracotta, #B66B45), var(--sage, #647568), transparent);
+  background-size: 200% 100%;
+  animation: loadingShimmer 1.4s infinite linear;
+}
+
+@keyframes loadingShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
 .weekdayName {
   padding: 10px 12px;
   font-size: 0.76rem;

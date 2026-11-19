@@ -3,26 +3,22 @@ import mongoose from 'mongoose';
 const calendarAssignmentSchema = new mongoose.Schema(
   {
     organizationId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Organization',
-      required: true,
+      type: mongoose.Schema.Types.Mixed,
+      required: false,
       index: true,
     },
     brandId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Brand',
+      type: mongoose.Schema.Types.Mixed,
       required: true,
       index: true,
     },
     calendarPlanId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'CalendarPlan',
+      type: mongoose.Schema.Types.Mixed,
       required: true,
       index: true,
     },
     contentItemId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'ContentItem',
+      type: mongoose.Schema.Types.Mixed,
       required: true,
       index: true,
     },

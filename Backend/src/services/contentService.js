@@ -4,15 +4,42 @@ import { ActivityLog } from '../models/ActivityLog.js';
 
 export const contentService = {
   async createDeliverable({ organizationId, brandId, data, userId }) {
+    // Deduplication check: check if a deliverable with same brand, month, year, and title already exists
+    if (brandId && data.title && data.month !== undefined && data.year !== undefined) {
+      let query = {
+        brandId,
+        month: Number(data.month),
+        year: Number(data.year),
+        title: data.title,
+      };
+      if (data.suggestedDate) {
+        query.suggestedDate = data.suggestedDate;
+      }
+      const existing = await ContentItem.findOne(query);
+      if (existing) {
+        if (data.caption !== undefined) existing.caption = data.caption;
+        if (data.hashtags !== undefined) existing.hashtags = data.hashtags;
+        if (data.media && data.media.length) existing.media = data.media;
+        if (data.contentType) existing.contentType = data.contentType;
+        if (data.status && existing.status !== 'scheduled') existing.status = data.status;
+        await existing.save();
+        return existing;
+      }
+    }
+
     const item = await ContentItem.create({
       organizationId,
       brandId,
+      calendarPlanId: data.calendarPlanId || data.planId,
+      month: data.month !== undefined ? Number(data.month) : undefined,
+      year: data.year !== undefined ? Number(data.year) : undefined,
       title: data.title,
       contentType: data.contentType || 'single',
       media: data.media || [],
       caption: data.caption || '',
       hashtags: data.hashtags || [],
       status: data.status || 'draft',
+      suggestedDate: data.suggestedDate || null,
       platform: 'instagram',
       createdBy: userId,
     });

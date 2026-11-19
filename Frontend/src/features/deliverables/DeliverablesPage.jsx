@@ -9,6 +9,8 @@ import {
   Copy,
   Image as ImageIcon,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Trash2,
   Edit3,
   RefreshCw,
@@ -38,12 +40,48 @@ export default function DeliverablesPage() {
     deleteContentItem,
     autoSyncBrandSheet,
     cleanupCorruptItems,
+    currentDate,
+    setCurrentDate,
+    fetchMonthData,
   } = usePlannerStore();
 
   const [search, setSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [isSyncing, setIsSyncing] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth());
+  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
+
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  const handlePrevMonth = () => {
+    let newM = selectedMonth - 1;
+    let newY = selectedYear;
+    if (newM < 0) {
+      newM = 11;
+      newY -= 1;
+    }
+    setSelectedMonth(newM);
+    setSelectedYear(newY);
+    setCurrentDate(new Date(newY, newM, 1));
+    if (brand) fetchMonthData(brand.id, newM, newY);
+  };
+
+  const handleNextMonth = () => {
+    let newM = selectedMonth + 1;
+    let newY = selectedYear;
+    if (newM > 11) {
+      newM = 0;
+      newY += 1;
+    }
+    setSelectedMonth(newM);
+    setSelectedYear(newY);
+    setCurrentDate(new Date(newY, newM, 1));
+    if (brand) fetchMonthData(brand.id, newM, newY);
+  };
 
   // Auto clean corrupt ghost items
   useEffect(() => {
@@ -63,7 +101,10 @@ export default function DeliverablesPage() {
     if (brand && brand.id !== activeBrandId) {
       setActiveBrandId(brand.id);
     }
-  }, [brand, activeBrandId, setActiveBrandId]);
+    if (brand) {
+      fetchMonthData(brand.id, selectedMonth, selectedYear);
+    }
+  }, [brand, activeBrandId, setActiveBrandId, selectedMonth, selectedYear, fetchMonthData]);
 
   if (!brand) {
     return (
@@ -86,10 +127,14 @@ export default function DeliverablesPage() {
     );
   }
 
-  // Get brand deliverables
+  // Get brand deliverables scoped to selected month
   const brandItems = contentItems.filter((ci) => {
-    if (ci.brandId !== brand.id) return false;
+    if (ci.brandId !== brand.id && ci.brandId !== brand.id?.toString()) return false;
     if (!ci.title || ci.title === 'undefined' || ci.title === 'null') return false;
+    if (selectedMonth !== 'all') {
+      if (ci.month !== undefined && ci.month !== selectedMonth) return false;
+      if (ci.year !== undefined && ci.year !== selectedYear) return false;
+    }
     return true;
   });
 
@@ -101,10 +146,16 @@ export default function DeliverablesPage() {
     (i) => i.contentType === 'image' || i.contentType === 'single-image'
   ).length;
 
-  const scheduledAssignments = assignments.filter((a) => a.brandId === brand.id && a.scheduledDate);
-  const scheduledItemIds = new Set(scheduledAssignments.map((a) => a.contentItemId));
-  const scheduledCount = brandItems.filter((i) => scheduledItemIds.has(i.id) || i.status === 'scheduled').length;
-  const readyCount = brandItems.filter((i) => !scheduledItemIds.has(i.id) && i.status === 'ready').length;
+  const assignedAssignments = assignments.filter((a) => {
+    const matchBrand = a.brandId === brand.id || a.brandId === brand.id?.toString() || a.brandId === brand._id;
+    return matchBrand && a.scheduledDate;
+  });
+  const assignedItemIds = new Set(
+    assignedAssignments.map((a) => String(a.contentItemId?._id || a.contentItemId))
+  );
+
+  const assignedCount = brandItems.filter((i) => assignedItemIds.has(String(i._id || i.id))).length;
+  const unassignedCount = brandItems.length - assignedCount;
 
   // Filter items
   const filteredItems = brandItems.filter((item) => {
@@ -118,12 +169,10 @@ export default function DeliverablesPage() {
       item.contentType === formatFilter ||
       (formatFilter === 'image' && (item.contentType === 'image' || item.contentType === 'single-image'));
 
-    const isItemScheduled = scheduledItemIds.has(item.id) || item.status === 'scheduled';
+    const isItemAssigned = assignedItemIds.has(String(item._id || item.id));
     let matchesStatus = true;
-    if (statusFilter === 'scheduled') matchesStatus = isItemScheduled;
-    if (statusFilter === 'ready') matchesStatus = !isItemScheduled && item.status === 'ready';
-    if (statusFilter === 'draft') matchesStatus = item.status === 'draft';
-    if (statusFilter === 'in-review') matchesStatus = item.status === 'in-review';
+    if (statusFilter === 'assigned') matchesStatus = isItemAssigned;
+    if (statusFilter === 'unassigned') matchesStatus = !isItemAssigned;
 
     return matchesSearch && matchesFormat && matchesStatus;
   });
@@ -180,6 +229,26 @@ export default function DeliverablesPage() {
         </div>
 
         <div className={styles.headerActions}>
+          <div className={styles.monthPill}>
+            <button
+              className={styles.monthNavBtn}
+              onClick={handlePrevMonth}
+              title="Previous Month"
+            >
+              <ChevronLeft size={15} />
+            </button>
+            <span className={styles.monthPillText}>
+              {monthNames[selectedMonth]} {selectedYear}
+            </span>
+            <button
+              className={styles.monthNavBtn}
+              onClick={handleNextMonth}
+              title="Next Month"
+            >
+              <ChevronRight size={15} />
+            </button>
+          </div>
+
           {brand.googleSheetLink && (
             <button
               className={`${styles.actionBtn} ${styles.secondaryBtn}`}
@@ -238,15 +307,15 @@ export default function DeliverablesPage() {
         </div>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>
-            <CheckCircle size={14} /> Scheduled
+            <CheckCircle size={14} /> Assigned
           </div>
-          <div className={styles.statValue}>{scheduledCount}</div>
+          <div className={styles.statValue}>{assignedCount}</div>
         </div>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>
-            <Clock size={14} /> Ready to Plan
+            <Clock size={14} /> Unassigned
           </div>
-          <div className={styles.statValue}>{readyCount}</div>
+          <div className={styles.statValue}>{unassignedCount}</div>
         </div>
       </div>
 
@@ -279,11 +348,9 @@ export default function DeliverablesPage() {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
-            <option value="all">All Statuses</option>
-            <option value="ready">Ready to Plan</option>
-            <option value="scheduled">Scheduled</option>
-            <option value="draft">Draft</option>
-            <option value="in-review">In Review</option>
+            <option value="all">All Deliverables</option>
+            <option value="assigned">Assigned to Calendar</option>
+            <option value="unassigned">Unassigned (In Tray)</option>
           </select>
         </div>
       </div>
@@ -348,16 +415,10 @@ export default function DeliverablesPage() {
 
                   <div
                     className={`${styles.statusBadge} ${
-                      isScheduled
-                        ? styles.statusScheduled
-                        : item.status === 'ready'
-                        ? styles.statusReady
-                        : item.status === 'in-review'
-                        ? styles.statusReview
-                        : styles.statusDraft
+                      isScheduled ? styles.statusScheduled : styles.statusReady
                     }`}
                   >
-                    {isScheduled ? 'Scheduled' : item.status || 'Ready'}
+                    {isScheduled ? 'Assigned' : 'Unassigned'}
                   </div>
                 </div>
 
@@ -371,9 +432,9 @@ export default function DeliverablesPage() {
                     <div className={styles.scheduleInfo}>
                       <Calendar size={13} />
                       {scheduledDate ? (
-                        <span>Scheduled: {scheduledDate}</span>
+                        <span>Assigned: {scheduledDate}</span>
                       ) : (
-                        <span>Unscheduled</span>
+                        <span>Unassigned (In Tray)</span>
                       )}
                     </div>
 

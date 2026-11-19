@@ -9,6 +9,7 @@ export default function ContentCalendar() {
   const {
     currentView,
     currentDate,
+    isLoadingMonthData,
     getScheduledItems,
     openEditor,
     unassignItem,
@@ -28,6 +29,7 @@ export default function ContentCalendar() {
         <MonthlyView
           currentDate={currentDate}
           scheduledItems={scheduledItems}
+          isLoading={isLoadingMonthData}
           onPostClick={openEditor}
           onUnschedule={unassignItem}
           onQuickAdd={handleQuickAdd}

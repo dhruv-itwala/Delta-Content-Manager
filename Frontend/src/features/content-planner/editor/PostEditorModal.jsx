@@ -54,11 +54,11 @@ export default function PostEditorModal() {
   const [formData, setFormData] = useState({
     title: '',
     contentType: 'reel',
-    status: 'draft',
+    status: 'unassigned',
     caption: '',
     hashtags: '',
     mediaUrl: '',
-    scheduledDate: '2027-01-15',
+    scheduledDate: '',
     publishTime: '12:00',
   });
 
@@ -67,22 +67,22 @@ export default function PostEditorModal() {
       setFormData({
         title: existingItem.title || '',
         contentType: existingItem.contentType || 'reel',
-        status: existingItem.status || 'draft',
+        status: existingAssignment?.scheduledDate ? 'assigned' : 'unassigned',
         caption: existingItem.caption || '',
         hashtags: existingItem.hashtags ? existingItem.hashtags.join(', ') : '',
         mediaUrl: existingItem.media?.[0]?.url || '',
-        scheduledDate: existingAssignment?.scheduledDate || '2027-01-15',
+        scheduledDate: existingAssignment?.scheduledDate || '',
         publishTime: existingAssignment?.publishTime || '12:00',
       });
     } else {
       setFormData({
         title: '',
         contentType: 'reel',
-        status: 'draft',
+        status: 'unassigned',
         caption: '',
         hashtags: '',
         mediaUrl: '',
-        scheduledDate: format(new Date(), 'yyyy-MM-dd'),
+        scheduledDate: '',
         publishTime: '12:00',
       });
     }
@@ -108,34 +108,38 @@ export default function PostEditorModal() {
         ]
       : [];
 
+    const deliverableStatus = formData.scheduledDate ? 'assigned' : 'unassigned';
+
     if (isEditing) {
       updateContentItem(selectedContentId, {
         title: formData.title,
         contentType: formData.contentType,
-        status: formData.status,
+        status: deliverableStatus,
         caption: formData.caption,
         hashtags: parsedHashtags,
         media: mediaList,
       });
 
-      // If scheduled date changed or newly scheduled
       if (formData.scheduledDate) {
-        scheduleItem(selectedContentId, formData.scheduledDate, formData.publishTime);
+        scheduleItem(selectedContentId, formData.scheduledDate, '12:00');
+      } else if (existingAssignment) {
+        unassignItem(existingAssignment.id);
       }
       toast.success('Deliverable updated successfully!');
     } else {
-      const created = createContentItem({
+      createContentItem({
         title: formData.title,
         contentType: formData.contentType,
-        status: formData.status,
+        status: deliverableStatus,
         caption: formData.caption,
         hashtags: parsedHashtags,
         media: mediaList,
+      }).then((created) => {
+        if (formData.scheduledDate && created) {
+          scheduleItem(created.id || created._id, formData.scheduledDate, '12:00');
+        }
       });
 
-      if (formData.scheduledDate) {
-        scheduleItem(created.id, formData.scheduledDate, formData.publishTime);
-      }
       toast.success('New deliverable created!');
     }
 
@@ -145,7 +149,7 @@ export default function PostEditorModal() {
   const handleUnschedule = () => {
     if (existingAssignment) {
       unassignItem(existingAssignment.id);
-      toast.success('Post unscheduled and moved to Content Inventory.');
+      toast.success('Deliverable unassigned and returned to Deliverables Tray.');
       closeEditor();
     }
   };
@@ -195,34 +199,18 @@ export default function PostEditorModal() {
               />
             </div>
 
-            {/* Type & Status */}
-            <div className={styles.formRow2}>
-              <div className={styles.formGroup}>
-                <label className={styles.label}>Content Format</label>
-                <select
-                  value={formData.contentType}
-                  onChange={(e) => setFormData({ ...formData, contentType: e.target.value })}
-                  className={styles.selectInput}
-                >
-                  <option value="reel">Instagram Reel</option>
-                  <option value="carousel">Carousel Post (Multiple Slides)</option>
-                  <option value="single">Single Image Post</option>
-                </select>
-              </div>
-
-              <div className={styles.formGroup}>
-                <label className={styles.label}>Approval Status</label>
-                <select
-                  value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className={styles.selectInput}
-                >
-                  <option value="draft">Draft</option>
-                  <option value="in-review">In Review</option>
-                  <option value="ready">Ready to Publish</option>
-                  <option value="scheduled">Scheduled</option>
-                </select>
-              </div>
+            {/* Content Format */}
+            <div className={styles.formGroup}>
+              <label className={styles.label}>Content Format</label>
+              <select
+                value={formData.contentType}
+                onChange={(e) => setFormData({ ...formData, contentType: e.target.value })}
+                className={styles.selectInput}
+              >
+                <option value="reel">Instagram Reel</option>
+                <option value="carousel">Carousel Post (Multiple Slides)</option>
+                <option value="single">Single Image Post</option>
+              </select>
             </div>
 
             {/* Media Asset URL */}
@@ -265,33 +253,29 @@ export default function PostEditorModal() {
               </span>
             </div>
 
-            {/* Scheduling Date & Time */}
-            <div className={styles.formRow2}>
-              <div className={styles.formGroup}>
-                <label className={styles.label}>Scheduled Date</label>
-                <div className={styles.inputWithIcon}>
-                  <Calendar size={15} className={styles.fieldIcon} />
-                  <input
-                    type="date"
-                    value={formData.scheduledDate}
-                    onChange={(e) => setFormData({ ...formData, scheduledDate: e.target.value })}
-                    className={styles.textInput}
-                  />
-                </div>
+            {/* Calendar Placement (Assigned vs Unassigned) */}
+            <div className={styles.formGroup}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <label className={styles.label} style={{ margin: 0 }}>Calendar Placement</label>
+                <span style={{ fontSize: '0.74rem', color: formData.scheduledDate ? 'var(--sage, #647568)' : 'var(--text-tertiary)', fontWeight: 600 }}>
+                  {formData.scheduledDate ? '● Assigned to Calendar' : '○ Unassigned (In Deliverables Tray)'}
+                </span>
               </div>
-
-              <div className={styles.formGroup}>
-                <label className={styles.label}>Publishing Time</label>
-                <div className={styles.inputWithIcon}>
-                  <Clock size={15} className={styles.fieldIcon} />
-                  <input
-                    type="time"
-                    value={formData.publishTime}
-                    onChange={(e) => setFormData({ ...formData, publishTime: e.target.value })}
-                    className={styles.textInput}
-                  />
-                </div>
+              <div className={styles.inputWithIcon}>
+                <Calendar size={15} className={styles.fieldIcon} />
+                <input
+                  type="date"
+                  value={formData.scheduledDate}
+                  onChange={(e) => setFormData({ ...formData, scheduledDate: e.target.value })}
+                  className={styles.textInput}
+                  placeholder="Select calendar date"
+                />
               </div>
+              <span className={styles.fieldHint} style={{ fontSize: '0.73rem', color: 'var(--text-tertiary)', marginTop: '4px' }}>
+                {formData.scheduledDate
+                  ? `Assigned to date ${formData.scheduledDate}. Clear to return to Unassigned tray.`
+                  : 'Leave date empty to keep deliverable unassigned in the tray for drag-and-drop.'}
+              </span>
             </div>
 
             {/* Caption */}

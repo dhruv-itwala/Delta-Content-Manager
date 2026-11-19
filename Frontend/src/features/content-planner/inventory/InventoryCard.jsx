@@ -78,10 +78,10 @@ export default function InventoryCard({ item, onClick }) {
       <div className={styles.cardInfo}>
         <h4 className={styles.itemTitle}>{displayTitle}</h4>
         <div className={styles.metaRow}>
-          <span className={`${styles.statusBadge} ${styles[`status_${displayStatus}`]}`}>
-            {displayStatus}
+          <span className={`${styles.statusBadge} ${styles.status_unassigned || styles.status_ready}`}>
+            UNASSIGNED
           </span>
-          <span className={styles.dragHint}>Drag to schedule</span>
+          <span className={styles.dragHint}>Drag to assign</span>
         </div>
       </div>
     </div>

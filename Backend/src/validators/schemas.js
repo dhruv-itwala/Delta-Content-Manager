@@ -30,26 +30,36 @@ export const createBrandSchema = z.object({
 
 export const createContentSchema = z.object({
   title: z.string().min(1, 'Title is required'),
-  contentType: z.enum(['reel', 'carousel', 'single', 'story']),
-  caption: z.string().max(2200).optional(),
+  contentType: z.string().optional().default('single'),
+  caption: z.string().max(2200).optional().or(z.literal('')),
   hashtags: z.array(z.string()).optional(),
-  status: z.enum(['draft', 'in-review', 'ready', 'scheduled', 'published']).optional(),
+  status: z.string().optional().default('draft'),
+  organizationId: z.any().optional(),
+  brandId: z.any().optional(),
+  calendarPlanId: z.any().optional(),
+  month: z.any().optional(),
+  year: z.any().optional(),
+  suggestedDate: z.string().optional().or(z.literal('')),
   media: z
     .array(
       z.object({
-        url: z.string().url(),
-        type: z.enum(['image', 'video']).default('image'),
+        url: z.string().optional().or(z.literal('')),
+        type: z.string().optional().default('image'),
         isCover: z.boolean().default(false),
-      })
+      }).passthrough()
     )
     .optional(),
-});
+}).passthrough();
 
 export const scheduleAssignmentSchema = z.object({
-  contentItemId: z.string().min(1, 'Content item ID is required'),
+  contentItemId: z.any(),
   scheduledDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Scheduled date must be YYYY-MM-DD'),
-  publishTime: z.string().regex(/^\d{2}:\d{2}$/, 'Publish time must be HH:mm').optional(),
-});
+  publishTime: z.string().optional(),
+  organizationId: z.any().optional(),
+  brandId: z.any().optional(),
+  calendarPlanId: z.any().optional(),
+  sequencePosition: z.number().optional(),
+}).passthrough();
 
 export const reorderFeedSchema = z.object({
   assignmentIds: z.array(z.string()).min(1, 'Array of assignment IDs required'),

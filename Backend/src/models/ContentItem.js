@@ -13,15 +13,25 @@ const mediaSchema = new mongoose.Schema(
 const contentItemSchema = new mongoose.Schema(
   {
     organizationId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Organization',
-      required: true,
+      type: mongoose.Schema.Types.Mixed,
+      required: false,
       index: true,
     },
     brandId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Brand',
+      type: mongoose.Schema.Types.Mixed,
       required: true,
+      index: true,
+    },
+    calendarPlanId: {
+      type: mongoose.Schema.Types.Mixed,
+      index: true,
+    },
+    month: {
+      type: Number,
+      index: true,
+    },
+    year: {
+      type: Number,
       index: true,
     },
     title: {
@@ -31,7 +41,7 @@ const contentItemSchema = new mongoose.Schema(
     },
     contentType: {
       type: String,
-      enum: ['reel', 'carousel', 'single', 'story'],
+      enum: ['reel', 'carousel', 'single', 'story', 'image', 'single-image'],
       default: 'single',
     },
     media: [mediaSchema],
@@ -45,6 +55,10 @@ const contentItemSchema = new mongoose.Schema(
       enum: ['draft', 'in-review', 'ready', 'scheduled', 'published'],
       default: 'draft',
       index: true,
+    },
+    suggestedDate: {
+      type: String,
+      trim: true,
     },
     platform: {
       type: String,
@@ -60,6 +74,7 @@ const contentItemSchema = new mongoose.Schema(
 );
 
 contentItemSchema.index({ organizationId: 1, brandId: 1, status: 1 });
+contentItemSchema.index({ brandId: 1, month: 1, year: 1, title: 1 });
 
 export const ContentItem = mongoose.model('ContentItem', contentItemSchema);
 

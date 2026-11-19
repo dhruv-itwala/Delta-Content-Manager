@@ -25,6 +25,8 @@ export default function Header({ onOpenExport }) {
     openImportModal,
     openSheetSyncModal,
     isAutoSyncing,
+    isPushingToSheet,
+    isLoadingMonthData,
     autoSyncBrandSheet,
     setActiveModule,
     isInventoryOpen,
@@ -85,7 +87,11 @@ export default function Header({ onOpenExport }) {
             <ChevronLeft size={16} />
           </button>
           <div className={styles.currentMonthDisplay}>
-            <CalendarIcon size={15} className={styles.calIcon} />
+            {isLoadingMonthData ? (
+              <RefreshCw size={14} className={`${styles.calIcon} ${styles.spin}`} />
+            ) : (
+              <CalendarIcon size={15} className={styles.calIcon} />
+            )}
             <span className={styles.monthText}>
               {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
             </span>
@@ -136,24 +142,23 @@ export default function Header({ onOpenExport }) {
           )}
         </button>
 
-        {/* Google Sheet Automatic Sync Hub */}
+        {/* Real-Time Google Sheet Sync Pill */}
         {brand?.googleSheetLink ? (
           <div className={styles.autoSyncPillGroup}>
             <button
-              className={`${styles.autoSyncPill} ${isAutoSyncing ? styles.isSyncing : ''}`}
+              className={`${styles.autoSyncPill} ${isAutoSyncing || isPushingToSheet ? styles.isSyncing : ''}`}
               onClick={() => autoSyncBrandSheet(brand.id)}
-              title="Automatically synced with your Google Sheet. Click to refresh now."
+              title="Real-Time Google Sheet Sync is Active. Click to pull fresh rows from sheet."
             >
-              {isAutoSyncing ? (
+              {isAutoSyncing || isPushingToSheet ? (
                 <>
                   <RefreshCw size={13} className={styles.spin} />
-                  <span>Syncing...</span>
+                  <span>{isPushingToSheet ? 'Updating Sheet...' : 'Syncing...'}</span>
                 </>
               ) : (
                 <>
                   <span className={styles.liveGreenDot} />
-                  <span>Sheets</span>
-                  <RefreshCw size={11} className={styles.miniRefresh} />
+                  <span>Real-Time Sync</span>
                 </>
               )}
             </button>

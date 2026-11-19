@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -17,10 +17,12 @@ apiClient.interceptors.request.use((config) => {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    const rawStore = localStorage.getItem('delta_content_manager_store_v4');
+    const rawStore =
+      localStorage.getItem('delta_content_manager_store_v5') ||
+      localStorage.getItem('delta_content_manager_store_v4');
     if (rawStore) {
       const parsed = JSON.parse(rawStore);
-      const agencyId = parsed?.state?.agency?.agencyId;
+      const agencyId = parsed?.state?.currentAgency?.agencyId || parsed?.state?.agency?.agencyId;
       if (agencyId) {
         config.headers['x-agency-id'] = agencyId;
       }
@@ -56,10 +58,12 @@ const api = {
     getById: (id) => apiClient.get(`/brands/${id}`),
     update: (id, updates) => apiClient.patch(`/brands/${id}`, updates),
     delete: (id) => apiClient.delete(`/brands/${id}`),
-    getContent: (brandId) => apiClient.get(`/brands/${brandId}/content`),
+    getContent: (brandId, params = {}) =>
+      apiClient.get(`/brands/${brandId}/content`, { params: { ...params, _t: Date.now() } }),
     getUnscheduled: (brandId, planId) =>
-      apiClient.get(`/brands/${brandId}/content/unscheduled`, { params: { planId } }),
-    getCalendars: (brandId) => apiClient.get(`/brands/${brandId}/calendars`),
+      apiClient.get(`/brands/${brandId}/content/unscheduled`, { params: { planId, _t: Date.now() } }),
+    getCalendars: (brandId, params = {}) =>
+      apiClient.get(`/brands/${brandId}/calendars`, { params: { ...params, _t: Date.now() } }),
   },
 
   // Content Deliverables
@@ -72,11 +76,12 @@ const api = {
   // Calendars & Planning
   calendars: {
     create: (data) => apiClient.post('/calendars', data),
-    getAssignments: (calendarId) => apiClient.get(`/calendars/${calendarId}/assignments`),
+    getAssignments: (calendarId) => apiClient.get(`/calendars/${calendarId}/assignments`, { params: { _t: Date.now() } }),
   },
 
   // Assignments & Feed Reorder
   assignments: {
+    getAll: (params = {}) => apiClient.get('/assignments', { params: { ...params, _t: Date.now() } }),
     schedule: (data) => apiClient.post('/assignments', data),
     reschedule: (assignmentId, data) => apiClient.patch(`/assignments/${assignmentId}`, data),
     unassign: (assignmentId) => apiClient.delete(`/assignments/${assignmentId}`),
@@ -89,6 +94,13 @@ const api = {
     parseDriveUrl: (url) => apiClient.post('/google/drive/parse-url', { url }),
     exportSheets: (calendarPlanId) => apiClient.get(`/google/sheets/export/${calendarPlanId}`),
     importSheets: (payload) => apiClient.post('/google/sheets/import', payload),
+    testConnection: (data) => apiClient.post('/google/sheets/test-connection', data),
+    testSheetConnection: (data) => apiClient.post('/google/sheets/test-connection', data),
+    autoSync: (data) => apiClient.post('/google/sheets/auto-sync', data),
+    write: (data) => apiClient.post('/google/sheets/write', data),
+    tabs: (data) => apiClient.post('/google/sheets/tabs', data),
+    pull: (data) => apiClient.post('/google/sheets/pull', data),
+    push: (data) => apiClient.post('/google/sheets/push', data),
   },
 
   // Public Instagram Sync & Insights
@@ -125,16 +137,6 @@ const api = {
   // Activity Logs
   activity: {
     getLogs: (params) => apiClient.get('/activity', { params }),
-  },
-
-  // Google Drive & Sheets Integration
-  google: {
-    testConnection: (data) => apiClient.post('/google/sheets/test-connection', data),
-    autoSync: (data) => apiClient.post('/google/sheets/auto-sync', data),
-    write: (data) => apiClient.post('/google/sheets/write', data),
-    tabs: (data) => apiClient.post('/google/sheets/tabs', data),
-    pull: (data) => apiClient.post('/google/sheets/pull', data),
-    push: (data) => apiClient.post('/google/sheets/push', data),
   },
 
   // Super Admin Management

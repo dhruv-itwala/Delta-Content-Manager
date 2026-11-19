@@ -4,7 +4,17 @@ import { ContentItem } from '../models/ContentItem.js';
 export const getBrandContent = async (req, res) => {
   try {
     const { brandId } = req.params;
-    const content = await contentService.getBrandContent(brandId);
+    const { month, year, planId, calendarPlanId } = req.query;
+    let query = { brandId };
+
+    if (month !== undefined && year !== undefined) {
+      query.month = Number(month);
+      query.year = Number(year);
+    } else if (planId || calendarPlanId) {
+      query.calendarPlanId = planId || calendarPlanId;
+    }
+
+    const content = await ContentItem.find(query).sort({ createdAt: -1 });
     res.status(200).json({ success: true, count: content.length, data: content });
   } catch (error) {
     res.status(500).json({ message: 'Failed to retrieve deliverables.', error: error.message });

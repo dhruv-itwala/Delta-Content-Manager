@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+  getAssignments,
   scheduleAssignment,
   rescheduleAssignment,
   unassignAssignment,
@@ -12,6 +13,7 @@ const router = express.Router();
 
 router.use(authenticate);
 
+router.get('/', getAssignments);
 router.post('/', requireRole(['owner', 'admin', 'manager']), validate(scheduleAssignmentSchema), scheduleAssignment);
 router.patch('/:assignmentId', requireRole(['owner', 'admin', 'manager']), rescheduleAssignment);
 router.delete('/:assignmentId', requireRole(['owner', 'admin', 'manager']), unassignAssignment);

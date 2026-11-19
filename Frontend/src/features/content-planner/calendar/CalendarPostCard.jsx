@@ -74,8 +74,9 @@ export default function CalendarPostCard({ item, onClick, onUnschedule }) {
 
       <div className={styles.postInfo}>
         <div className={styles.postTimeRow}>
-          <Clock size={11} className={styles.timeIcon} />
-          <span className={styles.postTime}>{assignment.publishTime || '12:00'}</span>
+          <span className={styles.assignedBadge} style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--sage, #647568)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            ● Assigned
+          </span>
           <span className={styles.postSeq}>#{assignment.sequencePosition}</span>
         </div>
         <p className={styles.postTitle} title={item.title}>
@@ -86,7 +87,7 @@ export default function CalendarPostCard({ item, onClick, onUnschedule }) {
       {onUnschedule && (
         <button
           className={styles.unscheduleBtn}
-          title="Return to unscheduled inventory"
+          title="Unassign from calendar (return to deliverables tray)"
           onClick={(e) => {
             e.stopPropagation();
             onUnschedule(assignment.id);

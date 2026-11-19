@@ -38,7 +38,7 @@ export default function ImportSpreadsheetModal({ isOpen, onClose }) {
   const [isParsing, setIsParsing] = useState(false);
   const [parseError, setParseError] = useState('');
   const [importSuccess, setImportSuccess] = useState('');
-  const [autoSchedule, setAutoSchedule] = useState(true);
+  const [autoSchedule, setAutoSchedule] = useState(false);
 
   if (!isOpen) return null;
 
@@ -105,17 +105,21 @@ export default function ImportSpreadsheetModal({ isOpen, onClose }) {
     }
 
     for (const row of currentTab.items) {
-      // 1. Create deliverable content item
+      // 1. Create deliverable content item scoped to this tab's month & year
       const item = createContentItem({
         title: row.title,
         contentType: row.contentType,
         caption: row.caption,
         hashtags: row.hashtags,
         mediaUrl: row.mediaUrl,
+        suggestedDate: row.scheduledDate,
+        month: currentTab.month,
+        year: currentTab.year,
+        calendarPlanId: targetPlan?.id,
         status: 'ready',
       });
 
-      // 2. If auto-schedule is enabled and date is present, schedule on calendar
+      // 2. Only schedule if user explicitly checked autoSchedule
       if (autoSchedule && row.scheduledDate && targetPlan) {
         scheduleItem(item.id, row.scheduledDate, '12:00');
       }

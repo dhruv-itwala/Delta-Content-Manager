@@ -17,6 +17,7 @@ import {
   ListOrdered,
   Info,
   Plus,
+  RefreshCw,
 } from 'lucide-react';
 import InstagramIcon from '../../../components/common/InstagramIcon';
 import { usePlannerStore } from '../../../store/usePlannerStore';
@@ -29,6 +30,7 @@ export default function InstagramFeed({ feedContainerRef }) {
     feedMode,
     setFeedMode,
     getFeedItems,
+    isLoadingMonthData,
     reorderFeedAssignments,
     openEditor,
     openCreateBrand,
@@ -85,7 +87,14 @@ export default function InstagramFeed({ feedContainerRef }) {
             <h2 className={styles.panelTitle}>Instagram Feed</h2>
           </div>
           <span className={styles.plannedBadge}>
-            {feedItems.length} planned
+            {isLoadingMonthData ? (
+              <>
+                <RefreshCw size={11} className="spin" style={{ display: 'inline', marginRight: 4 }} />
+                <span>Loading...</span>
+              </>
+            ) : (
+              `${feedItems.length} planned`
+            )}
           </span>
         </div>
 

@@ -9,6 +9,7 @@ import {
   Copy,
   Image,
   Layers,
+  RefreshCw,
 } from 'lucide-react';
 import { usePlannerStore } from '../../../store/usePlannerStore';
 import InventoryCard from './InventoryCard';
@@ -18,6 +19,7 @@ export default function ContentInventory() {
   const {
     isInventoryOpen,
     toggleInventory,
+    isLoadingMonthData,
     getUnscheduledItems,
     openEditor,
     cleanupCorruptItems,
@@ -119,7 +121,12 @@ export default function ContentInventory() {
 
       {/* Cards List */}
       <div className={styles.cardsList}>
-        {filteredItems.length === 0 ? (
+        {isLoadingMonthData && filteredItems.length === 0 ? (
+          <div className={styles.emptyState}>
+            <RefreshCw size={24} className="spin" style={{ color: 'var(--terracotta, #B66B45)', margin: '0 auto 0.5rem' }} />
+            <p>Loading deliverables...</p>
+          </div>
+        ) : filteredItems.length === 0 ? (
           <div className={styles.emptyState}>
             <Layers size={32} className={styles.emptyIcon} />
             <p>No unscheduled deliverables</p>
