@@ -13,7 +13,8 @@ const MASTER_KEY =
  */
 export const isEncrypted = (val) => {
   if (typeof val !== 'string') return false;
-  return /^[0-9a-fA-F]{32}:[0-9a-fA-F]+$/.test(val);
+  const clean = val.trim().replace(/^["']|["']$/g, '');
+  return /^[0-9a-fA-F]{32}:[0-9a-fA-F]+$/.test(clean);
 };
 
 /**
@@ -30,9 +31,11 @@ export const encryptString = (text, key = MASTER_KEY) => {
  * Decrypt an AES-256-CBC string back to plain text
  */
 export const decryptString = (cipherText, key = MASTER_KEY) => {
-  if (!cipherText || !isEncrypted(cipherText)) return cipherText;
+  if (!cipherText) return cipherText;
+  const clean = typeof cipherText === 'string' ? cipherText.trim().replace(/^["']|["']$/g, '') : cipherText;
+  if (!isEncrypted(clean)) return cipherText;
   try {
-    return decrypt(cipherText, key);
+    return decrypt(clean, key);
   } catch (err) {
     console.warn('[Encryption Warning] Decryption failed, returning raw string:', err.message);
     return cipherText;

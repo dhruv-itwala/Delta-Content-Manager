@@ -200,7 +200,9 @@ export const usePlannerStore = create(
       autoSyncBrandSheet: async (targetBrandId = null, options = {}) => {
         const state = get();
         const brandId = targetBrandId || state.activeBrandId;
-        const brand = state.brands.find((b) => b.id === brandId);
+        const brand = state.brands.find(
+          (b) => b.id === brandId || b._id === brandId || b.slug === brandId
+        );
         if (!brand || !brand.googleSheetLink) return;
 
         set({ isAutoSyncing: true, autoSyncError: '' });
@@ -210,7 +212,7 @@ export const usePlannerStore = create(
           const year = options.year !== undefined ? options.year : state.currentDate.getFullYear();
 
           const res = await api.google.autoSync({
-            brandId: brand.id,
+            brandId: brand._id || brand.id,
             sheetUrl: brand.googleSheetLink,
             apiKey: brand.googleApiKey,
             serviceAccount: brand.googleServiceAccountJson,

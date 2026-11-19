@@ -201,7 +201,9 @@ export default function BrandSettingsPage() {
     const toastId = toast.loading('Testing Google Sheet connection...');
     try {
       const res = await api.google.testSheetConnection({
+        brandId: brand.id || brand._id || brand.slug,
         sheetUrl: formData.googleSheetLink,
+        serviceAccount: formData.googleServiceAccountJson,
         serviceAccountJson: formData.googleServiceAccountJson,
       });
       if (res.data?.success) {

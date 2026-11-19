@@ -4,6 +4,7 @@ import { CalendarPlan } from '../models/CalendarPlan.js';
 import { Membership } from '../models/Membership.js';
 import { ContentItem } from '../models/ContentItem.js';
 import { CalendarAssignment } from '../models/CalendarAssignment.js';
+import { isEncrypted, encryptString } from '../services/encryptionService.js';
 
 export const getBrands = async (req, res) => {
   try {
@@ -81,7 +82,25 @@ export const updateBrand = async (req, res) => {
     if (req.body.handle) {
       req.body.handle = `@${req.body.handle.replace(/^@/, '')}`;
     }
-    const brand = await Brand.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (req.body.googleServiceAccountJson && !isEncrypted(req.body.googleServiceAccountJson)) {
+      req.body.googleServiceAccountJson = encryptString(req.body.googleServiceAccountJson);
+    }
+    if (req.body.googleApiKey && !isEncrypted(req.body.googleApiKey)) {
+      req.body.googleApiKey = encryptString(req.body.googleApiKey);
+    }
+
+    const idOrSlug = req.params.id;
+    let brand = null;
+    if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
+      brand = await Brand.findByIdAndUpdate(idOrSlug, req.body, { new: true });
+    }
+    if (!brand) {
+      brand = await Brand.findOneAndUpdate(
+        { $or: [{ slug: idOrSlug }, { handle: idOrSlug }] },
+        req.body,
+        { new: true }
+      );
+    }
     if (!brand) return res.status(404).json({ message: 'Brand not found.' });
     res.status(200).json({ success: true, data: brand });
   } catch (error) {

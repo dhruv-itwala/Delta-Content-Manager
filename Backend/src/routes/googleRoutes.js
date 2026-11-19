@@ -105,19 +105,33 @@ router.post('/sheets/tabs', async (req, res) => {
 // Test Service Account connection and permissions
 router.post('/sheets/test-connection', async (req, res) => {
   try {
-    const { sheetUrl, serviceAccount } = req.body;
+    const { sheetUrl, serviceAccount, serviceAccountJson, googleServiceAccountJson, brandId } = req.body;
     if (!sheetUrl) {
       return res.status(400).json({ message: 'Google Sheet URL is required.' });
     }
 
+    let saCreds = serviceAccount || serviceAccountJson || googleServiceAccountJson;
+
+    if (!saCreds && brandId) {
+      const query = mongoose.Types.ObjectId.isValid(brandId)
+        ? { $or: [{ _id: brandId }, { slug: brandId }, { handle: brandId }] }
+        : { $or: [{ slug: brandId }, { handle: brandId }] };
+      const brand = await Brand.findOne(query);
+      if (brand?.googleServiceAccountJson) {
+        saCreds = brand.googleServiceAccountJson;
+      }
+    }
+
     const result = await googleService.testServiceAccountAccess({
       sheetUrl,
-      serviceAccount,
+      serviceAccount: saCreds,
     });
 
     res.status(200).json({
       success: true,
       message: `Connected successfully to "${result.title}"! Service Account has verified read/write access.`,
+      sheetTitle: result.title,
+      tabCount: (result.sheets || []).length,
       data: result,
     });
   } catch (error) {
@@ -132,16 +146,19 @@ router.post('/sheets/test-connection', async (req, res) => {
 // Write planned posts directly to Google Sheet via Google Service Account
 router.post('/sheets/write', async (req, res) => {
   try {
-    const { brandId, sheetUrl, serviceAccount, tabName, assignments, brandName } = req.body;
+    const { brandId, sheetUrl, serviceAccount, serviceAccountJson, googleServiceAccountJson, tabName, assignments, brandName } = req.body;
     if (!sheetUrl) {
       return res.status(400).json({ message: 'Google Sheet URL is required.' });
     }
 
-    let saCreds = serviceAccount;
+    let saCreds = serviceAccount || serviceAccountJson || googleServiceAccountJson;
     let bName = brandName || 'Brand';
 
-    if (brandId && mongoose.Types.ObjectId.isValid(brandId)) {
-      const brand = await Brand.findById(brandId);
+    if (brandId) {
+      const query = mongoose.Types.ObjectId.isValid(brandId)
+        ? { $or: [{ _id: brandId }, { slug: brandId }, { handle: brandId }] }
+        : { $or: [{ slug: brandId }, { handle: brandId }] };
+      const brand = await Brand.findOne(query);
       if (brand) {
         if (!saCreds && brand.googleServiceAccountJson) {
           saCreds = brand.googleServiceAccountJson;
@@ -182,14 +199,17 @@ router.post('/sheets/write', async (req, res) => {
 // Auto-sync posts from Google Sheet with smart tab resolution
 router.post('/sheets/auto-sync', async (req, res) => {
   try {
-    const { brandId, sheetUrl, apiKey, month, year, tabName, serviceAccount } = req.body;
+    const { brandId, sheetUrl, apiKey, month, year, tabName, serviceAccount, serviceAccountJson, googleServiceAccountJson } = req.body;
     if (!sheetUrl) {
       return res.status(400).json({ message: 'Google Sheet URL is required.' });
     }
 
-    let saCreds = serviceAccount;
-    if (!saCreds && brandId && mongoose.Types.ObjectId.isValid(brandId)) {
-      const brand = await Brand.findById(brandId);
+    let saCreds = serviceAccount || serviceAccountJson || googleServiceAccountJson;
+    if (!saCreds && brandId) {
+      const query = mongoose.Types.ObjectId.isValid(brandId)
+        ? { $or: [{ _id: brandId }, { slug: brandId }, { handle: brandId }] }
+        : { $or: [{ slug: brandId }, { handle: brandId }] };
+      const brand = await Brand.findOne(query);
       if (brand?.googleServiceAccountJson) {
         saCreds = brand.googleServiceAccountJson;
       }

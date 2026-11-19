@@ -10,23 +10,72 @@ export const googleService = {
     let creds = null;
 
     if (customCredentials) {
-      if (typeof customCredentials === 'string') {
-        let payload = customCredentials.trim();
+      let raw = customCredentials;
+
+      // If wrapped inside an object
+      if (typeof raw === 'object' && raw !== null) {
+        if (raw.client_email && raw.private_key) {
+          creds = raw;
+        } else {
+          raw =
+            raw.googleServiceAccountJson ||
+            raw.serviceAccountJson ||
+            raw.serviceAccount ||
+            raw.credentials ||
+            raw;
+        }
+      }
+
+      if (typeof raw === 'string') {
+        let payload = raw.trim();
+
+        // Strip markdown code fences if pasted like ```json ... ```
+        if (payload.startsWith('```')) {
+          payload = payload.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+        }
+
+        // Strip outer quotes if enclosed in quotes
+        if (
+          (payload.startsWith('"') && payload.endsWith('"')) ||
+          (payload.startsWith("'") && payload.endsWith("'"))
+        ) {
+          try {
+            payload = JSON.parse(payload);
+          } catch {}
+        }
+
         // If encrypted via delta-encrypt-decrypt, decrypt it securely
-        if (isEncrypted(payload)) {
+        if (typeof payload === 'string' && isEncrypted(payload)) {
           payload = decryptString(payload);
         }
-        try {
-          creds = JSON.parse(payload);
-        } catch (e) {
-          if (fs.existsSync(customCredentials)) {
-            try {
-              creds = JSON.parse(fs.readFileSync(customCredentials, 'utf8'));
-            } catch (err) {}
+
+        if (typeof payload === 'string') {
+          try {
+            let parsed = JSON.parse(payload);
+            // Handle double-stringified JSON or encrypted string inside JSON
+            if (typeof parsed === 'string') {
+              if (isEncrypted(parsed)) {
+                parsed = decryptString(parsed);
+              }
+              try {
+                parsed = JSON.parse(parsed);
+              } catch {}
+            }
+            if (typeof parsed === 'object' && parsed !== null) {
+              creds = parsed;
+            }
+          } catch (e) {
+            if (fs.existsSync(raw)) {
+              try {
+                creds = JSON.parse(fs.readFileSync(raw, 'utf8'));
+              } catch (err) {}
+            }
           }
+        } else if (typeof payload === 'object' && payload !== null) {
+          creds = payload;
         }
-      } else if (typeof customCredentials === 'object') {
-        creds = customCredentials;
+      } else if (typeof raw === 'object' && raw !== null) {
+        creds = raw;
       }
     }
 
