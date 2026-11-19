@@ -10,6 +10,9 @@ import {
   Sparkles,
   Lock,
   Edit3,
+  Eye,
+  EyeOff,
+  KeyRound,
 } from 'lucide-react';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import styles from './TeamManagement.module.css';
@@ -24,39 +27,48 @@ export default function TeamManagement() {
     currentUser,
   } = usePlannerStore();
 
-  const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
-  const [inviteForm, setInviteForm] = useState({
+  const [showCreatePass, setShowCreatePass] = useState(false);
+  const [showEditPass, setShowEditPass] = useState(false);
+
+  const [createForm, setCreateForm] = useState({
     name: '',
     email: '',
+    password: '',
     role: 'designer',
     brandAccess: [],
   });
+
   const [editForm, setEditForm] = useState({
     name: '',
     email: '',
+    password: '',
     role: 'designer',
     brandAccess: [],
   });
 
   const [notice, setNotice] = useState('');
 
-  const handleInviteSubmit = (e) => {
+  const handleCreateSubmit = async (e) => {
     e.preventDefault();
-    if (!inviteForm.name || !inviteForm.email) return;
+    if (!createForm.name || !createForm.email || !createForm.password) return;
 
-    addTeamMember({
+    await addTeamMember({
       id: `member_${Date.now()}`,
-      name: inviteForm.name.trim(),
-      email: inviteForm.email.trim(),
-      role: inviteForm.role,
-      brandAccess: inviteForm.brandAccess,
+      name: createForm.name.trim(),
+      email: createForm.email.trim(),
+      password: createForm.password,
+      role: createForm.role,
+      brandAccess: createForm.brandAccess,
+      hasPassword: true,
       joinedAt: new Date().toISOString(),
     });
 
-    setInviteForm({ name: '', email: '', role: 'designer', brandAccess: [] });
-    setIsInviteOpen(false);
-    setNotice(`Invited ${inviteForm.name} as ${inviteForm.role}!`);
+    setCreateForm({ name: '', email: '', password: '', role: 'designer', brandAccess: [] });
+    setIsCreateOpen(false);
+    setShowCreatePass(false);
+    setNotice(`Created team member ${createForm.name} as ${createForm.role}!`);
     setTimeout(() => setNotice(''), 3500);
   };
 
@@ -65,21 +77,32 @@ export default function TeamManagement() {
     setEditForm({
       name: member.name || '',
       email: member.email || '',
+      password: '',
       role: member.role || 'designer',
       brandAccess: member.brandAccess || [],
     });
+    setShowEditPass(false);
   };
 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!editingMember) return;
-    await updateTeamMember(editingMember.id || editingMember._id, {
+
+    const updates = {
       name: editForm.name.trim(),
       email: editForm.email.trim(),
       role: editForm.role,
       brandAccess: editForm.brandAccess,
-    });
+    };
+
+    if (editForm.password && editForm.password.trim()) {
+      updates.password = editForm.password.trim();
+      updates.hasPassword = true;
+    }
+
+    await updateTeamMember(editingMember.id || editingMember._id, updates);
     setEditingMember(null);
+    setShowEditPass(false);
     setNotice(`Updated ${editForm.name}'s profile and permissions!`);
     setTimeout(() => setNotice(''), 3500);
   };
@@ -96,7 +119,7 @@ export default function TeamManagement() {
         };
       });
     } else {
-      setInviteForm((prev) => {
+      setCreateForm((prev) => {
         const exists = prev.brandAccess.includes(brandId);
         return {
           ...prev,
@@ -137,9 +160,9 @@ export default function TeamManagement() {
           </p>
         </div>
 
-        <button className={styles.inviteBtn} onClick={() => setIsInviteOpen(true)}>
+        <button className={styles.inviteBtn} onClick={() => setIsCreateOpen(true)}>
           <UserPlus size={16} />
-          <span>Invite Member</span>
+          <span>Create Team Member</span>
         </button>
       </div>
 
@@ -187,18 +210,18 @@ export default function TeamManagement() {
           <div className={styles.emptyTable}>
             <Users size={36} className={styles.emptyIcon} />
             <p>No team members added yet.</p>
-            <span>Invite your designers and managers to collaborate on multi-brand planning.</span>
-            <button className={styles.emptyAddBtn} onClick={() => setIsInviteOpen(true)}>
+            <span>Create team accounts for your designers and managers to collaborate on multi-brand planning.</span>
+            <button className={styles.emptyAddBtn} onClick={() => setIsCreateOpen(true)}>
               <UserPlus size={15} />
-              <span>Invite First Member</span>
+              <span>Create First Member</span>
             </button>
           </div>
         ) : (
           <div className={styles.membersList}>
             {allMembers.map((member) => (
-              <div key={member.id} className={styles.memberRow}>
+              <div key={member.id || member._id} className={styles.memberRow}>
                 <div className={styles.memberAvatar}>
-                  {member.name.charAt(0).toUpperCase()}
+                  {member.name ? member.name.charAt(0).toUpperCase() : 'M'}
                 </div>
 
                 <div className={styles.memberInfo}>
@@ -210,8 +233,8 @@ export default function TeamManagement() {
                 </div>
 
                 <div className={styles.roleBadgeColumn}>
-                  <span className={`${styles.rolePill} ${styles[`role_${member.role}`]}`}>
-                    {member.role.toUpperCase()}
+                  <span className={`${styles.rolePill} ${styles[`role_${member.role?.toLowerCase()}`] || ''}`}>
+                    {member.role?.toUpperCase()}
                   </span>
                 </div>
 
@@ -222,7 +245,7 @@ export default function TeamManagement() {
                   ) : (
                     <div className={styles.assignedBrandsList}>
                       {member.brandAccess.map((bId) => {
-                        const b = brands.find((x) => x.id === bId);
+                        const b = brands.find((x) => x.id === bId || x._id === bId);
                         return b ? (
                           <span key={bId} className={styles.brandChip}>
                             {b.name}
@@ -238,7 +261,7 @@ export default function TeamManagement() {
                     <button
                       className={styles.editBtn}
                       onClick={() => handleOpenEdit(member)}
-                      title="Edit member"
+                      title="Edit member & password"
                     >
                       <Edit3 size={15} />
                     </button>
@@ -257,16 +280,16 @@ export default function TeamManagement() {
         )}
       </div>
 
-      {/* Invite Member Modal */}
-      {isInviteOpen && (
-        <div className={styles.modalOverlay} onClick={() => setIsInviteOpen(false)}>
+      {/* Create Member Modal */}
+      {isCreateOpen && (
+        <div className={styles.modalOverlay} onClick={() => setIsCreateOpen(false)}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
-              <h3 className={styles.modalTitle}>Invite Team Member</h3>
-              <p className={styles.modalSub}>Assign role and client brand workspace permissions.</p>
+              <h3 className={styles.modalTitle}>Create Team Member</h3>
+              <p className={styles.modalSub}>Set up profile credentials, login password, and brand permissions.</p>
             </div>
 
-            <form onSubmit={handleInviteSubmit} className={styles.form}>
+            <form onSubmit={handleCreateSubmit} className={styles.form}>
               <div className={styles.formGroup}>
                 <label className={styles.label}>Full Name</label>
                 <div className={styles.inputWithIcon}>
@@ -275,31 +298,55 @@ export default function TeamManagement() {
                     type="text"
                     required
                     placeholder="Alex Morgan"
-                    value={inviteForm.name}
-                    onChange={(e) => setInviteForm({ ...inviteForm, name: e.target.value })}
+                    value={createForm.name}
+                    onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
                   />
                 </div>
               </div>
 
               <div className={styles.formGroup}>
-                <label className={styles.label}>Email Address</label>
+                <label className={styles.label}>Email Address (Login Username)</label>
                 <div className={styles.inputWithIcon}>
                   <Mail size={15} className={styles.fieldIcon} />
                   <input
                     type="email"
                     required
-                    placeholder="member@agency.com"
-                    value={inviteForm.email}
-                    onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                    placeholder="designer@agency.com"
+                    value={createForm.email}
+                    onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
                   />
                 </div>
               </div>
 
               <div className={styles.formGroup}>
+                <label className={styles.label}>Account Password</label>
+                <div className={styles.inputWithIcon}>
+                  <Lock size={15} className={styles.fieldIcon} />
+                  <input
+                    type={showCreatePass ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    placeholder="Create secure password (min 6 chars)"
+                    value={createForm.password}
+                    onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className={styles.passToggleBtn}
+                    onClick={() => setShowCreatePass(!showCreatePass)}
+                    title={showCreatePass ? 'Hide password' : 'Show password'}
+                  >
+                    {showCreatePass ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                <span className={styles.inputHint}>This password allows the member to log into this agency workspace.</span>
+              </div>
+
+              <div className={styles.formGroup}>
                 <label className={styles.label}>Role & Permissions</label>
                 <select
-                  value={inviteForm.role}
-                  onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
+                  value={createForm.role}
+                  onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}
                   className={styles.select}
                 >
                   <option value="admin">Admin (Manage Brands & Content)</option>
@@ -309,10 +356,10 @@ export default function TeamManagement() {
                 </select>
               </div>
 
-              {inviteForm.role !== 'admin' && (
+              {createForm.role !== 'admin' && (
                 <div className={styles.formGroup}>
                   <label className={styles.label}>
-                    Brand Access Restrictions ({inviteForm.brandAccess.length} selected)
+                    Brand Access Restrictions ({createForm.brandAccess.length} selected)
                   </label>
                   <p className={styles.brandHint}>
                     Leave blank to grant access to all current and future client brands.
@@ -323,11 +370,11 @@ export default function TeamManagement() {
                       <span className={styles.noBrandsHint}>No brands created yet.</span>
                     ) : (
                       brands.map((b) => (
-                        <label key={b.id} className={styles.brandCheckRow}>
+                        <label key={b.id || b._id} className={styles.brandCheckRow}>
                           <input
                             type="checkbox"
-                            checked={inviteForm.brandAccess.includes(b.id)}
-                            onChange={() => handleToggleBrandAccess(b.id)}
+                            checked={createForm.brandAccess.includes(b.id || b._id)}
+                            onChange={() => handleToggleBrandAccess(b.id || b._id)}
                           />
                           <span>{b.name}</span>
                           <span className={styles.checkHandle}>{b.handle}</span>
@@ -342,13 +389,13 @@ export default function TeamManagement() {
                 <button
                   type="button"
                   className={styles.cancelBtn}
-                  onClick={() => setIsInviteOpen(false)}
+                  onClick={() => setIsCreateOpen(false)}
                 >
                   Cancel
                 </button>
                 <button type="submit" className={styles.submitBtn}>
                   <UserPlus size={15} />
-                  <span>Send Invitation</span>
+                  <span>Create Team Member</span>
                 </button>
               </div>
             </form>
@@ -362,7 +409,7 @@ export default function TeamManagement() {
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
               <h3 className={styles.modalTitle}>Edit Team Member</h3>
-              <p className={styles.modalSub}>Update profile details, role, and brand permissions.</p>
+              <p className={styles.modalSub}>Update profile details, password, role, and brand permissions.</p>
             </div>
 
             <form onSubmit={handleEditSubmit} className={styles.form}>
@@ -395,6 +442,29 @@ export default function TeamManagement() {
               </div>
 
               <div className={styles.formGroup}>
+                <label className={styles.label}>Reset Password (Optional)</label>
+                <div className={styles.inputWithIcon}>
+                  <Lock size={15} className={styles.fieldIcon} />
+                  <input
+                    type={showEditPass ? 'text' : 'password'}
+                    minLength={6}
+                    placeholder="Leave blank to keep existing password"
+                    value={editForm.password}
+                    onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className={styles.passToggleBtn}
+                    onClick={() => setShowEditPass(!showEditPass)}
+                    title={showEditPass ? 'Hide password' : 'Show password'}
+                  >
+                    {showEditPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                <span className={styles.inputHint}>Enter a new password (min 6 chars) to reset it for this member.</span>
+              </div>
+
+              <div className={styles.formGroup}>
                 <label className={styles.label}>Role & Permissions</label>
                 <select
                   value={editForm.role}
@@ -422,11 +492,11 @@ export default function TeamManagement() {
                       <span className={styles.noBrandsHint}>No brands created yet.</span>
                     ) : (
                       brands.map((b) => (
-                        <label key={b.id} className={styles.brandCheckRow}>
+                        <label key={b.id || b._id} className={styles.brandCheckRow}>
                           <input
                             type="checkbox"
-                            checked={editForm.brandAccess.includes(b.id)}
-                            onChange={() => handleToggleBrandAccess(b.id, true)}
+                            checked={editForm.brandAccess.includes(b.id || b._id)}
+                            onChange={() => handleToggleBrandAccess(b.id || b._id, true)}
                           />
                           <span>{b.name}</span>
                           <span className={styles.checkHandle}>{b.handle}</span>
@@ -457,4 +527,3 @@ export default function TeamManagement() {
     </div>
   );
 }
-

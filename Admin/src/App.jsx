@@ -715,9 +715,9 @@ export default function App() {
                     value={tier}
                     onChange={(e) => setTier(e.target.value)}
                   >
-                    <option value="Starter">Starter (5 Brands)</option>
-                    <option value="Agency Pro">Agency Pro (25 Brands)</option>
-                    <option value="Enterprise">Enterprise (Unlimited)</option>
+                    <option value="Starter">Starter</option>
+                    <option value="Agency Pro">Agency Pro</option>
+                    <option value="Enterprise">Enterprise</option>
                   </select>
                 </div>
 

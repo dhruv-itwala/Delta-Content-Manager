@@ -28,10 +28,10 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Invite / Add a new member to an organization or agency
-router.post('/invite', async (req, res) => {
+// Create / Add a new member to an organization or agency
+router.post(['/invite', '/create'], async (req, res) => {
   try {
-    const { organizationId, name, email, role = 'designer', brandAccess = [] } = req.body;
+    const { organizationId, name, email, password, role = 'designer', brandAccess = [] } = req.body;
     const orgId = organizationId || req.agency?._id || req.user?._id;
 
     if (!orgId || !email || !name) {
@@ -44,8 +44,11 @@ router.post('/invite', async (req, res) => {
       user = await User.create({
         name,
         email,
-        password: tempPass,
+        password: password || tempPass,
       });
+    } else if (password) {
+      user.password = password;
+      await user.save();
     }
 
     const existingMembership = await Membership.findOne({

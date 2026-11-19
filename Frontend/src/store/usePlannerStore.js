@@ -71,13 +71,66 @@ export const usePlannerStore = create(
 
       // Team Members
       teamMembers: [],
-      addTeamMember: (member) => set((state) => ({ teamMembers: [member, ...state.teamMembers] })),
-      updateTeamMember: (id, updates) =>
+      fetchTeamMembers: async () => {
+        const agency = get().currentAgency;
+        if (!agency?.agencyId) return;
+        try {
+          const res = await api.agency.getTeamMembers(agency.agencyId);
+          if (res.data?.teamMembers) {
+            set({ teamMembers: res.data.teamMembers });
+          }
+        } catch (err) {
+          console.warn('Failed to fetch team members from backend:', err?.message);
+        }
+      },
+      addTeamMember: async (member) => {
+        const agency = get().currentAgency;
+        set((state) => ({ teamMembers: [member, ...state.teamMembers] }));
+        if (agency?.agencyId) {
+          try {
+            const res = await api.agency.addTeamMember(agency.agencyId, member);
+            if (res.data?.teamMembers) {
+              set({ teamMembers: res.data.teamMembers });
+            }
+          } catch (err) {
+            console.warn('Failed to persist team member to backend:', err?.message);
+          }
+        }
+      },
+      updateTeamMember: async (id, updates) => {
+        const agency = get().currentAgency;
         set((state) => ({
-          teamMembers: state.teamMembers.map((m) => (m.id === id ? { ...m, ...updates } : m)),
-        })),
-      removeTeamMember: (id) =>
-        set((state) => ({ teamMembers: state.teamMembers.filter((m) => m.id !== id) })),
+          teamMembers: state.teamMembers.map((m) =>
+            m.id === id || m._id === id ? { ...m, ...updates } : m
+          ),
+        }));
+        if (agency?.agencyId) {
+          try {
+            const res = await api.agency.updateTeamMember(agency.agencyId, id, updates);
+            if (res.data?.teamMembers) {
+              set({ teamMembers: res.data.teamMembers });
+            }
+          } catch (err) {
+            console.warn('Failed to update team member in backend:', err?.message);
+          }
+        }
+      },
+      removeTeamMember: async (id) => {
+        const agency = get().currentAgency;
+        set((state) => ({
+          teamMembers: state.teamMembers.filter((m) => m.id !== id && m._id !== id),
+        }));
+        if (agency?.agencyId) {
+          try {
+            const res = await api.agency.removeTeamMember(agency.agencyId, id);
+            if (res.data?.teamMembers) {
+              set({ teamMembers: res.data.teamMembers });
+            }
+          } catch (err) {
+            console.warn('Failed to remove team member in backend:', err?.message);
+          }
+        }
+      },
 
       // Content Library Assets (Master Media Deliverables)
       libraryAssets: [],

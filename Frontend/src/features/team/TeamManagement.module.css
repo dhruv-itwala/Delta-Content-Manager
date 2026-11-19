@@ -413,6 +413,33 @@
 
 .inputWithIcon input {
   padding-left: 36px;
+  padding-right: 36px;
+}
+
+.passToggleBtn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: var(--radius-xs);
+  transition: color var(--transition-fast);
+}
+
+.passToggleBtn:hover {
+  color: var(--text-primary);
+}
+
+.inputHint {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  margin-top: 3px;
+  line-height: 1.3;
 }
 
 .brandHint {

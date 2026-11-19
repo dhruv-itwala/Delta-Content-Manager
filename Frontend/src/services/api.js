@@ -151,7 +151,10 @@ const api = {
   // Agency Owner & Team Portal
   agency: {
     login: (credentials) => apiClient.post('/agencies/login', credentials),
+    getTeamMembers: (agencyId) => apiClient.get(`/agencies/${agencyId}/team`),
     addTeamMember: (agencyId, data) => apiClient.post(`/agencies/${agencyId}/team`, data),
+    updateTeamMember: (agencyId, memberId, data) =>
+      apiClient.patch(`/agencies/${agencyId}/team/${memberId}`, data),
     removeTeamMember: (agencyId, memberId) =>
       apiClient.delete(`/agencies/${agencyId}/team/${memberId}`),
   },
