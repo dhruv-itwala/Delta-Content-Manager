@@ -39,7 +39,10 @@ export default function InstagramFeed({ feedContainerRef }) {
     openEditor,
     openCreateBrand,
     updateBrand,
+    canSchedule,
   } = usePlannerStore();
+
+  const isFeedSortable = canSchedule ? canSchedule() : true;
 
   const brand = getActiveBrand();
   const feedItems = getFeedItems();
@@ -287,7 +290,7 @@ export default function InstagramFeed({ feedContainerRef }) {
                         index={index}
                         feedMode={feedMode}
                         onClick={() => setSelectedFeedItem(item)}
-                        isSortable={true}
+                        isSortable={isFeedSortable}
                       />
                     ))}
                   </div>

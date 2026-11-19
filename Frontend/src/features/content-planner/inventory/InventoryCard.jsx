@@ -4,11 +4,12 @@ import { Film, Copy, Image, GripVertical } from 'lucide-react';
 import { resolveMediaInfo } from '../../../utils/mediaResolver';
 import styles from './Inventory.module.css';
 
-export default function InventoryCard({ item, onClick }) {
+export default function InventoryCard({ item, onClick, canDrag = true }) {
   const [imgError, setImgError] = useState(false);
 
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `inventory_item_${item.id}`,
+    disabled: !canDrag,
     data: {
       type: 'inventory-item',
       contentItemId: item.id,
@@ -40,13 +41,15 @@ export default function InventoryCard({ item, onClick }) {
       ref={setNodeRef}
       style={style}
       {...attributes}
-      {...listeners}
-      className={`${styles.inventoryCard} ${isDragging ? styles.draggingCard : ''}`}
+      {...(canDrag ? listeners : {})}
+      className={`${styles.inventoryCard} ${isDragging ? styles.draggingCard : ''} ${!canDrag ? styles.nonDraggable : ''}`}
       onClick={() => onClick(item.id)}
     >
-      <div className={styles.dragHandle}>
-        <GripVertical size={14} />
-      </div>
+      {canDrag && (
+        <div className={styles.dragHandle}>
+          <GripVertical size={14} />
+        </div>
+      )}
 
       <div className={styles.thumbWrapper}>
         {hasValidThumb ? (

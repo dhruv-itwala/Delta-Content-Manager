@@ -92,7 +92,9 @@ export const authenticate = async (req, res, next) => {
           agencyId: agency._id,
           name: decoded.name || agency.ownerName,
           email: decoded.email || agency.ownerEmail,
-          role: decoded.role || 'agency_admin',
+          role: decoded.role || (decoded.isOwner ? 'owner' : 'viewer'),
+          isOwner: Boolean(decoded.isOwner),
+          brandAccess: Array.isArray(decoded.brandAccess) ? decoded.brandAccess : [],
         };
         return next();
       }
@@ -205,7 +207,9 @@ export const optionalAuthenticate = async (req, res, next) => {
             agencyId: agency._id,
             name: decoded.name || agency.ownerName,
             email: decoded.email || agency.ownerEmail,
-            role: decoded.role || 'agency_admin',
+            role: decoded.role || (decoded.isOwner ? 'owner' : 'viewer'),
+            isOwner: Boolean(decoded.isOwner),
+            brandAccess: Array.isArray(decoded.brandAccess) ? decoded.brandAccess : [],
           };
         }
       } else if (decoded.role === 'superadmin' || decoded.isAdmin) {
@@ -232,50 +236,40 @@ export const optionalAuthenticate = async (req, res, next) => {
 export const requireRole = (allowedRoles = []) => {
   return async (req, res, next) => {
     try {
-      // Agency Admins / Owners have super permissions over their agency
+      // 1. Superadmin and verified Agency Owner have unrestricted permissions
       if (
-        req.user?.role === 'owner' ||
-        req.user?.role === 'Agency Owner' ||
-        req.user?.role === 'agency_admin' ||
         req.user?.role === 'superadmin' ||
-        req.agency
+        req.user?.isOwner ||
+        req.user?.role === 'owner' ||
+        req.user?.role === 'Agency Owner'
       ) {
-        if (allowedRoles.length === 0 || allowedRoles.includes(req.user?.role)) {
-          return next();
-        }
-      }
-
-      const organizationId =
-        req.params.organizationId ||
-        req.body.organizationId ||
-        req.query.organizationId ||
-        req.headers['x-organization-id'];
-
-      if (!organizationId) {
         return next();
       }
 
-      let membership = null;
-      try {
-        membership = await Membership.findOne({
-          organizationId,
-          userId: req.user._id,
-          status: 'active',
-        });
-      } catch (e) {}
-
-      if (!membership && !req.agency) {
-        return res.status(403).json({ message: 'You do not belong to this organization.' });
+      // If no restrictions specified, allow
+      if (!allowedRoles || allowedRoles.length === 0) {
+        return next();
       }
 
-      if (membership && allowedRoles.length > 0 && !allowedRoles.includes(membership.role)) {
+      // 2. Check team member's role against allowed roles
+      const rawRole = (req.user?.role || 'viewer').toLowerCase().trim();
+      const normalizedRole =
+        rawRole.includes('manage') || rawRole === 'admin' ? 'manager' :
+        rawRole.includes('design') ? 'designer' :
+        rawRole.includes('view') ? 'viewer' :
+        rawRole;
+
+      const hasPermission =
+        allowedRoles.includes(normalizedRole) ||
+        allowedRoles.includes(rawRole);
+
+      if (!hasPermission) {
         return res.status(403).json({
-          message: `Insufficient permissions. Requires one of: ${allowedRoles.join(', ')}`,
+          message: `Access denied. Your role (${req.user?.role || 'Viewer'}) does not have permission for this action.`,
         });
       }
 
-      req.membership = membership;
-      next();
+      return next();
     } catch (error) {
       return res.status(500).json({ message: 'Permission evaluation error.', error: error.message });
     }
@@ -287,43 +281,28 @@ export const requireBrandAccess = async (req, res, next) => {
     const brandId = req.params.brandId || req.body.brandId || req.query.brandId;
     if (!brandId) return next();
 
-    // Agency Owner / Admin / Superadmin has universal access
+    // Superadmin and Agency Owner have universal access
     if (
-      req.user?.role === 'owner' ||
-      req.user?.role === 'Agency Owner' ||
-      req.user?.role === 'agency_admin' ||
       req.user?.role === 'superadmin' ||
-      req.agency
+      req.user?.isOwner ||
+      req.user?.role === 'owner' ||
+      req.user?.role === 'Agency Owner'
     ) {
-      // Check team member specific brand restriction if applicable
-      if (req.user?.brandAccess && req.user.brandAccess.length > 0) {
-        const hasAccess = req.user.brandAccess.some(
-          (id) => id.toString() === brandId.toString()
-        );
-        if (!hasAccess) {
-          return res.status(403).json({ message: 'You do not have access to this client brand.' });
-        }
-      }
       return next();
     }
 
-    const membership = req.membership;
-    if (!membership) return next();
-
-    // Owner and Admin have access to all brands
-    if (membership.role === 'owner' || membership.role === 'admin') {
-      return next();
-    }
-
-    // Check specific brand access
-    if (membership.brandAccess && membership.brandAccess.length > 0) {
-      const hasAccess = membership.brandAccess.some((id) => id.toString() === brandId.toString());
+    // Team members: Check granular brand restriction if defined
+    if (Array.isArray(req.user?.brandAccess) && req.user.brandAccess.length > 0) {
+      const brandIdStr = brandId.toString();
+      const hasAccess = req.user.brandAccess.some(
+        (id) => id.toString() === brandIdStr
+      );
       if (!hasAccess) {
-        return res.status(403).json({ message: 'You do not have access to this client brand.' });
+        return res.status(403).json({ message: 'Access denied: You do not have permission for this client brand.' });
       }
     }
 
-    next();
+    return next();
   } catch (error) {
     return res.status(500).json({ message: 'Brand access check failed.', error: error.message });
   }

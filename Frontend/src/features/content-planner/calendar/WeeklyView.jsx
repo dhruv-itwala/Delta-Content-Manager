@@ -7,6 +7,7 @@ import {
   isSameDay,
 } from 'date-fns';
 import { Clock, Plus, Film, Copy, Image, MoreHorizontal, CheckCircle2 } from 'lucide-react';
+import { usePlannerStore } from '../../../store/usePlannerStore';
 import { resolveMediaInfo } from '../../../utils/mediaResolver';
 import CalendarPostCard from './CalendarPostCard';
 import styles from './Calendar.module.css';
@@ -65,6 +66,9 @@ export default function WeeklyView({
   onUnschedule,
   onQuickAdd,
 }) {
+  const { canSchedule, canCreateContent } = usePlannerStore();
+  const isSchedulable = canSchedule ? canSchedule() : true;
+  const isCreatable = canCreateContent ? canCreateContent() : true;
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
   const weekEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
@@ -93,13 +97,15 @@ export default function WeeklyView({
                   <div className={styles.weekDayName}>{dayName}</div>
                   <div className={styles.weekDayNum}>{dayNum}</div>
                 </div>
-                <button
-                  className={styles.weekColAddBtn}
-                  onClick={() => onQuickAdd(dateStr)}
-                  title={`Add post on ${dateStr}`}
-                >
-                  <Plus size={14} />
-                </button>
+                {isCreatable && isSchedulable && (
+                  <button
+                    className={styles.weekColAddBtn}
+                    onClick={() => onQuickAdd(dateStr)}
+                    title={`Add post on ${dateStr}`}
+                  >
+                    <Plus size={14} />
+                  </button>
+                )}
               </div>
 
               <div className={styles.weekColContent}>

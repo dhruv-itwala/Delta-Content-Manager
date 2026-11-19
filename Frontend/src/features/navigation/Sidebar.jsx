@@ -35,7 +35,19 @@ export default function Sidebar() {
     currentUser,
     logoutAgency,
     logoutUser,
+    getUserRole,
+    canManageTeam,
+    canEditBrandSettings,
+    isOwner,
   } = usePlannerStore();
+
+  const userRole = getUserRole ? getUserRole() : 'designer';
+  const roleLabels = {
+    owner: 'Owner',
+    manager: 'Content Manager',
+    designer: 'Designer',
+  };
+  const roleDisplay = roleLabels[userRole] || 'Team Member';
 
   const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -182,18 +194,20 @@ export default function Sidebar() {
                 </button>
               ))}
             </div>
-            <div className={styles.dropdownFooter}>
-              <button
-                className={styles.addBrandBtn}
-                onClick={() => {
-                  navigate('/brand-onboard');
-                  setIsBrandDropdownOpen(false);
-                }}
-              >
-                <Plus size={14} />
-                <span>Onboard New Brand</span>
-              </button>
-            </div>
+            {isOwner && isOwner() && (
+              <div className={styles.dropdownFooter}>
+                <button
+                  className={styles.addBrandBtn}
+                  onClick={() => {
+                    navigate('/brand-onboard');
+                    setIsBrandDropdownOpen(false);
+                  }}
+                >
+                  <Plus size={14} />
+                  <span>Onboard New Brand</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -223,14 +237,16 @@ export default function Sidebar() {
               {!isSidebarCollapsed && <span>Deliverables</span>}
             </button>
 
-            <button
-              className={`${styles.navItem} ${isRouteActive('/setting') ? styles.activeNavItem : ''}`}
-              onClick={() => navigate(`/${brandSlug}/setting`)}
-              title="Brand Settings"
-            >
-              <Settings size={18} className={styles.navIcon} />
-              {!isSidebarCollapsed && <span>Setting</span>}
-            </button>
+            {canEditBrandSettings && canEditBrandSettings() && (
+              <button
+                className={`${styles.navItem} ${isRouteActive('/setting') ? styles.activeNavItem : ''}`}
+                onClick={() => navigate(`/${brandSlug}/setting`)}
+                title="Brand Settings"
+              >
+                <Settings size={18} className={styles.navIcon} />
+                {!isSidebarCollapsed && <span>Setting</span>}
+              </button>
+            )}
           </>
         )}
 
@@ -246,14 +262,16 @@ export default function Sidebar() {
           {!isSidebarCollapsed && <span>Dashboard</span>}
         </button>
 
-        <button
-          className={`${styles.navItem} ${location.pathname === '/team' ? styles.activeNavItem : ''}`}
-          onClick={() => navigate('/team')}
-          title="Agency Team Members"
-        >
-          <Users size={18} className={styles.navIcon} />
-          {!isSidebarCollapsed && <span>Team Members</span>}
-        </button>
+        {canManageTeam && canManageTeam() && (
+          <button
+            className={`${styles.navItem} ${location.pathname === '/team' ? styles.activeNavItem : ''}`}
+            onClick={() => navigate('/team')}
+            title="Agency Team Members"
+          >
+            <Users size={18} className={styles.navIcon} />
+            {!isSidebarCollapsed && <span>Team Members</span>}
+          </button>
+        )}
       </nav>
 
       {/* User Session Footer */}
@@ -266,11 +284,16 @@ export default function Sidebar() {
           </div>
           {!isSidebarCollapsed && (
             <div className={styles.userInfo}>
-              <div className={styles.userName}>
-                {currentUser?.name || currentAgency?.ownerName || 'Agency Owner'}
+              <div className={styles.userNameRow}>
+                <span className={styles.userName}>
+                  {currentUser?.name || currentAgency?.ownerName || 'Agency Owner'}
+                </span>
+                <span className={`${styles.rolePill} ${styles[`role_${userRole}`] || ''}`}>
+                  {roleDisplay}
+                </span>
               </div>
               <div className={styles.userEmail}>
-                {currentUser?.email || currentAgency?.email || 'Active Agency'}
+                {currentUser?.email || currentAgency?.ownerEmail || 'Active Agency'}
               </div>
             </div>
           )}

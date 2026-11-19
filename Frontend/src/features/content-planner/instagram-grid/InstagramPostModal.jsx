@@ -17,6 +17,7 @@ import {
   Edit3,
 } from 'lucide-react';
 import { resolveMediaInfo, getDownloadUrl } from '../../../utils/mediaResolver';
+import { usePlannerStore } from '../../../store/usePlannerStore';
 import styles from './InstagramPostModal.module.css';
 
 export default function InstagramPostModal({ item, brand, onClose, onEditInCalendar }) {

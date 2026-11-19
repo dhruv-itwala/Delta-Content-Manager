@@ -18,6 +18,7 @@ import {
   Clock,
   CheckCircle,
   FileText,
+  Eye,
 } from 'lucide-react';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import PostEditorModal from '../content-planner/editor/PostEditorModal';
@@ -107,7 +108,15 @@ export default function DeliverablesPage() {
     currentDate,
     setCurrentDate,
     fetchMonthData,
+    canCreateContent,
+    canDeleteContent,
+    canEditBrandSettings,
+    isReadOnly,
   } = usePlannerStore();
+
+  const isCreatable = canCreateContent ? canCreateContent() : true;
+  const isDeletable = canDeleteContent ? canDeleteContent() : true;
+  const isSheetSyncable = canEditBrandSettings ? canEditBrandSettings() : true;
 
   const [search, setSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState('all');
@@ -315,7 +324,7 @@ export default function DeliverablesPage() {
             </button>
           </div>
 
-          {brand.googleSheetLink && (
+          {isSheetSyncable && brand.googleSheetLink && (
             <button
               className={`${styles.actionBtn} ${styles.secondaryBtn}`}
               onClick={handleSyncSheet}
@@ -335,13 +344,15 @@ export default function DeliverablesPage() {
             Content Planner
           </button>
 
-          <button
-            className={`${styles.actionBtn} ${styles.primaryBtn}`}
-            onClick={() => openEditor(null)}
-          >
-            <Plus size={16} />
-            Create Deliverable
-          </button>
+          {isCreatable && (
+            <button
+              className={`${styles.actionBtn} ${styles.primaryBtn}`}
+              onClick={() => openEditor(null)}
+            >
+              <Plus size={16} />
+              Create Deliverable
+            </button>
+          )}
         </div>
       </div>
 
@@ -503,13 +514,15 @@ export default function DeliverablesPage() {
                       >
                         <Edit3 size={14} />
                       </button>
-                      <button
-                        className={`${styles.iconBtn} ${styles.deleteBtn}`}
-                        onClick={() => handleDelete(item.id, item.title)}
-                        title="Delete Deliverable"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {isDeletable && (
+                        <button
+                          className={`${styles.iconBtn} ${styles.deleteBtn}`}
+                          onClick={() => handleDelete(item.id, item.title)}
+                          title="Delete Deliverable"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

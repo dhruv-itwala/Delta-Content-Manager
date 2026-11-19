@@ -4,7 +4,7 @@ import { Film, Copy, Image, Clock, MoreVertical, X } from 'lucide-react';
 import { resolveMediaInfo } from '../../../utils/mediaResolver';
 import styles from './Calendar.module.css';
 
-export default function CalendarPostCard({ item, onClick, onUnschedule }) {
+export default function CalendarPostCard({ item, onClick, onUnschedule, canDrag = true, canUnschedule = true }) {
   const { assignment } = item;
   const coverMedia = item.media?.find((m) => m.isCover) || item.media?.[0];
   const rawUrl = coverMedia?.url || item.coverImage || item.mediaUrl || '';
@@ -15,6 +15,7 @@ export default function CalendarPostCard({ item, onClick, onUnschedule }) {
 
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `calendar_item_${assignment.id}`,
+    disabled: !canDrag,
     data: {
       type: 'calendar-item',
       assignmentId: assignment.id,
@@ -38,8 +39,8 @@ export default function CalendarPostCard({ item, onClick, onUnschedule }) {
       ref={setNodeRef}
       style={style}
       {...attributes}
-      {...listeners}
-      className={`${styles.postCard} ${isDragging ? styles.draggingCard : ''}`}
+      {...(canDrag ? listeners : {})}
+      className={`${styles.postCard} ${isDragging ? styles.draggingCard : ''} ${!canDrag ? styles.nonDraggable : ''}`}
       onClick={(e) => {
         e.stopPropagation();
         onClick(item.id);
@@ -96,7 +97,7 @@ export default function CalendarPostCard({ item, onClick, onUnschedule }) {
         </p>
       </div>
 
-      {onUnschedule && (
+      {canUnschedule && onUnschedule && (
         <button
           className={styles.unscheduleBtn}
           title="Unassign from calendar (return to deliverables tray)"

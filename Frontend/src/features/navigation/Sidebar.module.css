@@ -616,4 +616,46 @@
   justify-content: center;
 }
 
+.userNameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rolePill {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.role_owner {
+  background-color: rgba(182, 107, 69, 0.2);
+  color: #D48B65;
+  border: 1px solid rgba(182, 107, 69, 0.4);
+}
+
+.role_manager {
+  background-color: rgba(99, 102, 241, 0.18);
+  color: #818cf8;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+}
+
+.role_designer {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.role_viewer {
+  background-color: rgba(100, 117, 104, 0.2);
+  color: var(--accent-secondary);
+  border: 1px solid rgba(100, 117, 104, 0.4);
+}
+
+
 

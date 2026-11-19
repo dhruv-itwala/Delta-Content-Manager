@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   Users,
   UserPlus,
@@ -18,6 +20,7 @@ import { usePlannerStore } from '../../store/usePlannerStore';
 import styles from './TeamManagement.module.css';
 
 export default function TeamManagement() {
+  const navigate = useNavigate();
   const {
     teamMembers,
     addTeamMember,
@@ -25,7 +28,16 @@ export default function TeamManagement() {
     removeTeamMember,
     brands,
     currentUser,
+    currentAgency,
+    canManageTeam,
   } = usePlannerStore();
+
+  useEffect(() => {
+    if (canManageTeam && !canManageTeam()) {
+      toast.error('Only Agency Owners can manage team members.');
+      navigate('/dashboard', { replace: true });
+    }
+  }, [canManageTeam, navigate]);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
@@ -131,22 +143,37 @@ export default function TeamManagement() {
     }
   };
 
-  // Combine currentUser + teamMembers
-  const allMembers = [
-    ...(currentUser
-      ? [
-          {
-            id: 'current_user',
-            name: currentUser.name || 'You',
-            email: currentUser.email,
-            role: 'owner',
-            brandAccess: [],
-            isSelf: true,
-          },
-        ]
-      : []),
-    ...teamMembers,
-  ];
+  // Agency Owner is the root authority; team members are displayed with their actual role
+  const ownerEmail = (currentAgency?.ownerEmail || '').toLowerCase();
+  const isCurrentUserOwner =
+    Boolean(currentUser?.isOwner) ||
+    currentUser?.email?.toLowerCase() === ownerEmail ||
+    currentUser?.role === 'Agency Owner' ||
+    currentUser?.role === 'owner';
+
+  const ownerEntry = {
+    id: `owner_${currentAgency?._id || 'main'}`,
+    name: currentAgency?.ownerName || 'Agency Owner',
+    email: currentAgency?.ownerEmail || 'owner@agency.com',
+    role: 'owner',
+    brandAccess: [],
+    isOwner: true,
+    isSelf: isCurrentUserOwner,
+  };
+
+  const memberEntries = (teamMembers || [])
+    .filter((m) => m.email?.toLowerCase() !== ownerEmail)
+    .map((m) => {
+      const isSelf = currentUser?.email?.toLowerCase() === m.email?.toLowerCase();
+      return {
+        ...m,
+        role: m.role || 'viewer',
+        isSelf,
+        isOwner: false,
+      };
+    });
+
+  const allMembers = [ownerEntry, ...memberEntries];
 
   return (
     <div className={styles.teamContainer}>
@@ -160,10 +187,12 @@ export default function TeamManagement() {
           </p>
         </div>
 
-        <button className={styles.inviteBtn} onClick={() => setIsCreateOpen(true)}>
-          <UserPlus size={16} />
-          <span>Create Team Member</span>
-        </button>
+        {canManageTeam() && (
+          <button className={styles.inviteBtn} onClick={() => setIsCreateOpen(true)}>
+            <UserPlus size={16} />
+            <span>Create Team Member</span>
+          </button>
+        )}
       </div>
 
       {notice && (
@@ -256,7 +285,7 @@ export default function TeamManagement() {
                   )}
                 </div>
 
-                {!member.isSelf && (
+                {!member.isOwner && !member.isSelf && canManageTeam() && (
                   <div className={styles.actionGroup}>
                     <button
                       className={styles.editBtn}
@@ -352,7 +381,6 @@ export default function TeamManagement() {
                   <option value="admin">Admin (Manage Brands & Content)</option>
                   <option value="manager">Content Manager (Plan & Approve)</option>
                   <option value="designer">Designer (Upload & Edit Assets)</option>
-                  <option value="viewer">Viewer (Read-Only)</option>
                 </select>
               </div>
 
@@ -474,7 +502,6 @@ export default function TeamManagement() {
                   <option value="admin">Admin (Manage Brands & Content)</option>
                   <option value="manager">Content Manager (Plan & Approve)</option>
                   <option value="designer">Designer (Upload & Edit Assets)</option>
-                  <option value="viewer">Viewer (Read-Only)</option>
                 </select>
               </div>
 

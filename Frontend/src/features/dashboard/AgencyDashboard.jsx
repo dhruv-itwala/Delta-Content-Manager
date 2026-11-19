@@ -19,7 +19,17 @@ import styles from './AgencyDashboard.module.css';
 
 export default function AgencyDashboard() {
   const navigate = useNavigate();
-  const { brands, contentItems, assignments, currentAgency, setActiveBrandId, deleteBrand } = usePlannerStore();
+  const {
+    brands,
+    contentItems,
+    assignments,
+    currentAgency,
+    setActiveBrandId,
+    deleteBrand,
+    isOwner,
+    canDeleteBrand,
+    canEditBrandSettings,
+  } = usePlannerStore();
 
   const handleSelectBrand = (brand) => {
     setActiveBrandId(brand.id || brand._id);
@@ -44,13 +54,15 @@ export default function AgencyDashboard() {
           </p>
         </div>
 
-        <button
-          className={styles.onboardBtn}
-          onClick={() => navigate('/brand-onboard')}
-        >
-          <Plus size={16} />
-          <span>Onboard New Brand</span>
-        </button>
+        {isOwner && isOwner() && (
+          <button
+            className={styles.onboardBtn}
+            onClick={() => navigate('/brand-onboard')}
+          >
+            <Plus size={16} />
+            <span>Onboard New Brand</span>
+          </button>
+        )}
       </div>
 
       {/* Overview Stat Strip */}
@@ -87,13 +99,15 @@ export default function AgencyDashboard() {
             <p className={styles.emptyDesc}>
               Welcome to your agency workspace! Get started by onboarding your first client brand to connect spreadsheets and plan content.
             </p>
-            <button
-              className={styles.emptyActionBtn}
-              onClick={() => navigate('/brand-onboard')}
-            >
-              <Plus size={16} />
-              <span>Onboard First Client Brand</span>
-            </button>
+            {isOwner && isOwner() && (
+              <button
+                className={styles.emptyActionBtn}
+                onClick={() => navigate('/brand-onboard')}
+              >
+                <Plus size={16} />
+                <span>Onboard First Client Brand</span>
+              </button>
+            )}
           </div>
         ) : (
           <div className={styles.brandsGrid}>
@@ -132,7 +146,7 @@ export default function AgencyDashboard() {
                     <p className={styles.brandTagline}>{brand.tagline}</p>
                   )}
 
-                  <div className={styles.brandMetricsRow}>
+                  {/* <div className={styles.brandMetricsRow}>
                     <div className={styles.metricItem}>
                       <Layers size={13} />
                       <span>{brandContent.length} Deliverables</span>
@@ -141,7 +155,7 @@ export default function AgencyDashboard() {
                       <Calendar size={13} />
                       <span>{brandAssignments.length} Scheduled</span>
                     </div>
-                  </div>
+                  </div> */}
 
                   <div className={styles.cardFooter}>
                     <div className={styles.syncStatusTag}>
@@ -159,34 +173,38 @@ export default function AgencyDashboard() {
                     </div>
 
                     <div className={styles.actionGroup}>
-                      <button
-                        type="button"
-                        className={styles.settingsIconBtn}
-                        style={{ color: '#dc2626' }}
-                        title="Delete Brand"
-                        onClick={async (e) => {
-                          e.stopPropagation();
-                          if (window.confirm(`Are you sure you want to delete brand "${brand.name}"?`)) {
-                            const toastId = toast.loading('Deleting brand...');
-                            await deleteBrand(brand._id || brand.id || brand.slug);
-                            toast.success(`Brand "${brand.name}" deleted.`, { id: toastId });
-                          }
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.settingsIconBtn}
-                        title="Brand Settings"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveBrandId(brand.id || brand._id);
-                          navigate(`/${slug}/setting`);
-                        }}
-                      >
-                        <Settings size={14} />
-                      </button>
+                      {canDeleteBrand && canDeleteBrand() && (
+                        <button
+                          type="button"
+                          className={styles.settingsIconBtn}
+                          style={{ color: '#dc2626' }}
+                          title="Delete Brand"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (window.confirm(`Are you sure you want to delete brand "${brand.name}"?`)) {
+                              const toastId = toast.loading('Deleting brand...');
+                              await deleteBrand(brand._id || brand.id || brand.slug);
+                              toast.success(`Brand "${brand.name}" deleted.`, { id: toastId });
+                            }
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                      {canEditBrandSettings && canEditBrandSettings() && (
+                        <button
+                          type="button"
+                          className={styles.settingsIconBtn}
+                          title="Brand Settings"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveBrandId(brand.id || brand._id);
+                            navigate(`/${slug}/setting`);
+                          }}
+                        >
+                          <Settings size={14} />
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={styles.launchBtn}

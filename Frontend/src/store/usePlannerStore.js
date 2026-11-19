@@ -43,6 +43,25 @@ export const usePlannerStore = create(
       setCurrentUser: (user) => set({ currentUser: user }),
       logoutUser: () => set({ currentUser: null }),
 
+      // Granular Role & Permission Helpers
+      getUserRole: () => {
+        const user = get().currentUser;
+        if (!user) return 'designer';
+        if (user.isOwner || user.role === 'Agency Owner' || user.role === 'owner') return 'owner';
+        const r = (user.role || '').toLowerCase();
+        if (r.includes('manage') || r === 'admin') return 'manager';
+        if (r.includes('design')) return 'designer';
+        return r || 'designer';
+      },
+      isOwner: () => get().getUserRole() === 'owner',
+      canManageTeam: () => get().getUserRole() === 'owner',
+      canEditBrandSettings: () => ['owner', 'manager'].includes(get().getUserRole()),
+      canDeleteBrand: () => get().getUserRole() === 'owner',
+      canSchedule: () => ['owner', 'manager'].includes(get().getUserRole()),
+      canCreateContent: () => ['owner', 'manager', 'designer'].includes(get().getUserRole()),
+      canDeleteContent: () => ['owner', 'manager'].includes(get().getUserRole()),
+      isReadOnly: () => false,
+
       // Full Data Reset
       clearAllData: () => {
         set({
@@ -650,15 +669,30 @@ export const usePlannerStore = create(
               }
             }
 
+            // Filter brands if user has restricted brandAccess
+            const currentUser = get().currentUser;
+            let visibleBrands = uniqueBrands;
+            if (
+              currentUser &&
+              !currentUser.isOwner &&
+              Array.isArray(currentUser.brandAccess) &&
+              currentUser.brandAccess.length > 0
+            ) {
+              const allowedSet = new Set(currentUser.brandAccess.map(String));
+              visibleBrands = uniqueBrands.filter(
+                (b) => allowedSet.has(String(b.id)) || allowedSet.has(String(b._id))
+              );
+            }
+
             set((state) => ({
-              brands: uniqueBrands,
+              brands: visibleBrands,
               hasFetchedBrands: true,
               isLoadingBrands: false,
-              activeBrandId: uniqueBrands.some(
+              activeBrandId: visibleBrands.some(
                 (b) => b.id === state.activeBrandId || b._id === state.activeBrandId || b.slug === state.activeBrandId
               )
                 ? state.activeBrandId
-                : uniqueBrands[0]?.id || null,
+                : visibleBrands[0]?.id || null,
             }));
           } else {
             set({ hasFetchedBrands: true, isLoadingBrands: false });

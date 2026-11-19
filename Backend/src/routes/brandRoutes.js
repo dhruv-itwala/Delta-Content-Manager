@@ -10,10 +10,10 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get('/', getBrands);
-router.post('/', validate(createBrandSchema), createBrand);
+router.post('/', requireRole(['owner', 'admin']), validate(createBrandSchema), createBrand);
 router.get('/:id', getBrandById);
-router.patch('/:id', updateBrand);
-router.delete('/:id', deleteBrand);
+router.patch('/:id', requireRole(['owner', 'admin', 'manager']), updateBrand);
+router.delete('/:id', requireRole(['owner', 'admin']), deleteBrand);
 
 // Nested endpoints from spec Section 8
 // /api/brands/:brandId/content

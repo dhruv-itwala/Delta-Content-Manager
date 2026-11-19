@@ -23,7 +23,12 @@ export default function ContentInventory() {
     getUnscheduledItems,
     openEditor,
     cleanupCorruptItems,
+    canCreateContent,
+    canSchedule,
   } = usePlannerStore();
+
+  const isCreatable = canCreateContent ? canCreateContent() : true;
+  const isSchedulable = canSchedule ? canSchedule() : true;
 
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('all');
@@ -78,13 +83,15 @@ export default function ContentInventory() {
               className={styles.searchInput}
             />
           </div>
-          <button
-            className={styles.quickAddBtn}
-            onClick={() => openEditor(null)}
-            title="Create new deliverable"
-          >
-            <Plus size={15} />
-          </button>
+          {isCreatable && (
+            <button
+              className={styles.quickAddBtn}
+              onClick={() => openEditor(null)}
+              title="Create new deliverable"
+            >
+              <Plus size={15} />
+            </button>
+          )}
         </div>
 
         {/* Filter Chips */}
@@ -131,17 +138,19 @@ export default function ContentInventory() {
             <Layers size={32} className={styles.emptyIcon} />
             <p>No unscheduled deliverables</p>
             <span>All assets are currently placed on the calendar, or try resetting filters!</span>
-            <button
-              className={styles.createEmptyBtn}
-              onClick={() => openEditor(null)}
-            >
-              <Plus size={14} />
-              <span>Create New Asset</span>
-            </button>
+            {isCreatable && (
+              <button
+                className={styles.createEmptyBtn}
+                onClick={() => openEditor(null)}
+              >
+                <Plus size={14} />
+                <span>Create New Asset</span>
+              </button>
+            )}
           </div>
         ) : (
           filteredItems.map((item) => (
-            <InventoryCard key={item.id} item={item} onClick={openEditor} />
+            <InventoryCard key={item.id} item={item} onClick={openEditor} canDrag={isSchedulable} />
           ))
         )}
       </div>

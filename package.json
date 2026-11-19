@@ -1,7 +1,7 @@
 {
   "name": "delta-content-manager",
   "version": "1.0.0",
-  "description": "Delta Content Manager — Backend, Frontend (Agency Studio), and Admin Portal",
+  "description": "Delta Content Manager - Backend, Frontend (Agency Studio), and Admin Portal",
   "scripts": {
     "dev:backend": "npm --prefix Backend run dev",
     "dev:frontend": "npm --prefix Frontend run dev",

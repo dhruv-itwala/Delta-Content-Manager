@@ -114,15 +114,16 @@ export const agencyLogin = async (req, res) => {
           id: `owner_${agency._id}`,
           name: agency.ownerName,
           email: agency.ownerEmail,
-          role: 'Agency Owner',
+          role: 'owner',
           isOwner: true,
+          brandAccess: [],
         }
       : {
           id: matchedMember.id || (matchedMember._id ? matchedMember._id.toString() : `tm_${Date.now()}`),
           name: matchedMember.name,
           email: matchedMember.email,
-          role: matchedMember.role || 'Team Member',
-          brandAccess: matchedMember.brandAccess || [],
+          role: (matchedMember.role || 'designer').toLowerCase(),
+          brandAccess: Array.isArray(matchedMember.brandAccess) ? matchedMember.brandAccess : [],
           isOwner: false,
         };
 
@@ -134,6 +135,8 @@ export const agencyLogin = async (req, res) => {
         name: authenticatedUser.name,
         email: authenticatedUser.email,
         role: authenticatedUser.role,
+        isOwner: authenticatedUser.isOwner,
+        brandAccess: authenticatedUser.brandAccess,
         isAgency: true,
       },
       process.env.JWT_SECRET || 'super_secret_visual_content_studio_jwt_key_2027',

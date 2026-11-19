@@ -22,6 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ListPlus,
+  Download,
 } from 'lucide-react';
 import InstagramIcon from '../../../components/common/InstagramIcon';
 import { usePlannerStore } from '../../../store/usePlannerStore';
@@ -42,7 +43,16 @@ export default function PostEditorModal() {
     scheduleItem,
     unassignItem,
     getActiveBrand,
+    canCreateContent,
+    canDeleteContent,
+    canSchedule,
+    isReadOnly,
   } = usePlannerStore();
+
+  const isCreatable = canCreateContent ? canCreateContent() : true;
+  const isDeletable = canDeleteContent ? canDeleteContent() : true;
+  const isSchedulable = canSchedule ? canSchedule() : true;
+  const isViewer = isReadOnly ? isReadOnly() : false;
 
   const brand = getActiveBrand();
 
@@ -275,6 +285,52 @@ export default function PostEditorModal() {
     }
   };
 
+  const handleCopyCaption = async () => {
+    if (!formData.caption) {
+      toast.error('No caption to copy');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(formData.caption);
+      toast.success('Caption copied!');
+    } catch {
+      toast.error('Failed to copy');
+    }
+  };
+
+  const handleCopyHashtags = async () => {
+    if (!formData.hashtags) {
+      toast.error('No hashtags to copy');
+      return;
+    }
+    try {
+      const formatted = formData.hashtags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .map((t) => (t.startsWith('#') ? t : `#${t}`))
+        .join(' ');
+      await navigator.clipboard.writeText(formatted);
+      toast.success('Hashtags copied!');
+    } catch {
+      toast.error('Failed to copy');
+    }
+  };
+
+  const handleDownloadMedia = () => {
+    const raw = formData.slides?.[previewSlideIdx] || formData.mediaUrl;
+    if (!raw) {
+      toast.error('No media link available');
+      return;
+    }
+    const resolved = resolveMediaInfo(raw, formData.contentType);
+    const link = document.createElement('a');
+    link.href = resolved.directUrl || raw;
+    link.target = '_blank';
+    link.download = `${formData.title || 'deliverable'}.${formData.contentType === 'reel' ? 'mp4' : 'png'}`;
+    link.click();
+  };
+
   return (
     <div className={styles.modalOverlay} onClick={closeEditor}>
       <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
@@ -288,7 +344,7 @@ export default function PostEditorModal() {
               <span>{formData.contentType.toUpperCase()}</span>
             </div>
             <h2 className={styles.modalHeading}>
-              {isEditing ? 'Edit Deliverable' : 'Create Deliverable'}
+              {!isCreatable ? 'Deliverable Details' : isEditing ? 'Edit Deliverable' : 'Create Deliverable'}
             </h2>
           </div>
           <button className={styles.closeBtn} onClick={closeEditor}>
@@ -300,12 +356,88 @@ export default function PostEditorModal() {
         <div className={styles.modalBody}>
           {/* Left: Input Form */}
           <form className={styles.formSection} onSubmit={handleSave}>
+            {isEditing && (
+              <div style={{
+                padding: '8px 12px',
+                borderRadius: 'var(--radius-md)',
+                backgroundColor: 'var(--bg-secondary)',
+                border: '1px solid var(--border-normal)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 8,
+                marginBottom: 12,
+              }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Quick Actions:</span>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={handleCopyCaption}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '4px 8px',
+                      background: 'var(--bg-card)',
+                      border: '1px solid var(--border-normal)',
+                      borderRadius: 4,
+                      color: 'var(--text-primary)',
+                      fontSize: '0.75rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Copy size={12} /> Copy Caption
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyHashtags}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '4px 8px',
+                      background: 'var(--bg-card)',
+                      border: '1px solid var(--border-normal)',
+                      borderRadius: 4,
+                      color: 'var(--text-primary)',
+                      fontSize: '0.75rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Hash size={12} /> Copy Hashtags
+                  </button>
+                  {(formData.slides?.[previewSlideIdx] || formData.mediaUrl) && (
+                    <button
+                      type="button"
+                      onClick={handleDownloadMedia}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '4px 8px',
+                        background: 'var(--accent-primary)',
+                        border: 'none',
+                        borderRadius: 4,
+                        color: '#fff',
+                        fontSize: '0.75rem',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <Download size={12} /> Download Deliverable
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             {/* Title */}
             <div className={styles.formGroup}>
               <label className={styles.label}>Title / Campaign Headline</label>
               <input
                 type="text"
                 required
+                disabled={!isCreatable}
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="e.g. 5 Morning Stretches for Kids"
@@ -317,6 +449,7 @@ export default function PostEditorModal() {
             <div className={styles.formGroup}>
               <label className={styles.label}>Content Format</label>
               <select
+                disabled={!isCreatable}
                 value={formData.contentType}
                 onChange={(e) => setFormData({ ...formData, contentType: e.target.value })}
                 className={styles.selectInput}
@@ -334,16 +467,18 @@ export default function PostEditorModal() {
                   <label className={styles.label} style={{ margin: 0 }}>
                     Carousel Slides ({formData.slides.filter((s) => s.trim()).length} slides)
                   </label>
-                  <div className={styles.carouselActionBtns}>
-                    <button
-                      type="button"
-                      className={styles.bulkPasteToggleBtn}
-                      onClick={() => setShowBulkPaste(!showBulkPaste)}
-                      title="Paste multiple links at once"
-                    >
-                      <ListPlus size={13} /> {showBulkPaste ? 'Single Inputs' : 'Paste Multiple Links'}
-                    </button>
-                  </div>
+                  {isCreatable && (
+                    <div className={styles.carouselActionBtns}>
+                      <button
+                        type="button"
+                        className={styles.bulkPasteToggleBtn}
+                        onClick={() => setShowBulkPaste(!showBulkPaste)}
+                        title="Paste multiple links at once"
+                      >
+                        <ListPlus size={13} /> {showBulkPaste ? 'Single Inputs' : 'Paste Multiple Links'}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {showBulkPaste ? (
@@ -387,6 +522,7 @@ export default function PostEditorModal() {
                           <div className={styles.slideInputWrapper}>
                             <input
                               type="text"
+                              disabled={!isCreatable}
                               value={slideUrl}
                               onChange={(e) => handleSlideChange(idx, e.target.value)}
                               onPaste={(e) => handleSlidePaste(idx, e)}
@@ -414,7 +550,7 @@ export default function PostEditorModal() {
                               />
                             </div>
                           )}
-                          {formData.slides.length > 1 && (
+                          {isCreatable && formData.slides.length > 1 && (
                             <button
                               type="button"
                               className={styles.removeSlideBtn}
@@ -428,13 +564,15 @@ export default function PostEditorModal() {
                       );
                     })}
 
-                    <button
-                      type="button"
-                      className={styles.addSlideBtn}
-                      onClick={handleAddSlide}
-                    >
-                      <Plus size={14} /> Add Another Slide
-                    </button>
+                    {isCreatable && (
+                      <button
+                        type="button"
+                        className={styles.addSlideBtn}
+                        onClick={handleAddSlide}
+                      >
+                        <Plus size={14} /> Add Another Slide
+                      </button>
+                    )}
                   </div>
                 )}
                 <span className={styles.fieldHint} style={{ fontSize: '0.73rem', color: 'var(--text-tertiary)', marginTop: '4px' }}>
@@ -457,6 +595,7 @@ export default function PostEditorModal() {
                 </div>
                 <input
                   type="url"
+                  disabled={!isCreatable}
                   value={formData.mediaUrl}
                   onChange={(e) => {
                     setFormData({ ...formData, mediaUrl: e.target.value });
@@ -490,6 +629,7 @@ export default function PostEditorModal() {
                 <Calendar size={15} className={styles.fieldIcon} />
                 <input
                   type="date"
+                  disabled={!isSchedulable}
                   value={formData.scheduledDate}
                   onChange={(e) => setFormData({ ...formData, scheduledDate: e.target.value })}
                   className={styles.textInput}
@@ -511,6 +651,7 @@ export default function PostEditorModal() {
               </div>
               <textarea
                 rows={4}
+                disabled={!isCreatable}
                 value={formData.caption}
                 onChange={(e) => setFormData({ ...formData, caption: e.target.value })}
                 placeholder="Write hook, value, and call to action..."
@@ -528,6 +669,7 @@ export default function PostEditorModal() {
               </div>
               <input
                 type="text"
+                disabled={!isCreatable}
                 value={formData.hashtags}
                 onChange={(e) => setFormData({ ...formData, hashtags: e.target.value })}
                 placeholder="fitness, youthcoaching, kidsmovement"
@@ -537,7 +679,7 @@ export default function PostEditorModal() {
 
             {/* Footer Buttons */}
             <div className={styles.formFooter}>
-              {isEditing && (
+              {isEditing && isDeletable && (
                 <button
                   type="button"
                   className={styles.deleteBtn}
@@ -548,7 +690,7 @@ export default function PostEditorModal() {
                 </button>
               )}
 
-              {isEditing && existingAssignment && (
+              {isEditing && existingAssignment && isSchedulable && (
                 <button
                   type="button"
                   className={styles.unscheduleActionBtn}

@@ -36,7 +36,19 @@ export default function BrandSettingsPage() {
     updateBrand,
     deleteBrand,
     autoSyncBrandSheet,
+    canEditBrandSettings,
+    canDeleteBrand,
   } = usePlannerStore();
+
+  const canEdit = canEditBrandSettings ? canEditBrandSettings() : false;
+  const canDelete = canDeleteBrand ? canDeleteBrand() : false;
+
+  useEffect(() => {
+    if (canEditBrandSettings && !canEditBrandSettings()) {
+      toast.error('You do not have permission to view or edit Brand Settings.');
+      navigate(`/${brandSlug || 'dashboard'}/content-planner`, { replace: true });
+    }
+  }, [canEditBrandSettings, brandSlug, navigate]);
 
   const brand =
     brands.find(
@@ -289,25 +301,47 @@ export default function BrandSettingsPage() {
         </div>
 
         <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.saveBtn}
-            onClick={handleSave}
-            disabled={isSaving}
-          >
-            <Save size={16} />
-            {isSaving ? 'Saving...' : 'Save Changes'}
-          </button>
-          <button
-            type="button"
-            className={styles.deleteBtn}
-            onClick={handleDeleteBrand}
-          >
-            <Trash2 size={16} />
-            Delete Brand Workspace
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              className={styles.saveBtn}
+              onClick={handleSave}
+              disabled={isSaving}
+            >
+              <Save size={16} />
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              className={styles.deleteBtn}
+              onClick={handleDeleteBrand}
+            >
+              <Trash2 size={16} />
+              Delete Brand Workspace
+            </button>
+          )}
         </div>
       </div>
+
+      {!canEdit && (
+        <div style={{
+          margin: '0 0 16px 0',
+          padding: '10px 14px',
+          borderRadius: 'var(--radius-md)',
+          backgroundColor: 'rgba(217, 119, 6, 0.12)',
+          border: '1px solid rgba(217, 119, 6, 0.4)',
+          color: '#f59e0b',
+          fontSize: '0.82rem',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+        }}>
+          <AlertTriangle size={16} />
+          <span>Read-Only Mode: You have view-only access to this client brand. Only Agency Owners and Content Managers can modify settings.</span>
+        </div>
+      )}
 
       <form className={styles.formContainer} onSubmit={handleSave}>
         {/* CARD 1: Brand Profile */}

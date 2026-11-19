@@ -416,7 +416,7 @@ export default function App() {
               <button
                 onClick={() =>
                   copyToClipboard(
-                    `Delta Content Manager — Agency Login Credentials\nEmail: ${recentCreds.ownerEmail}\nPassword: ${recentCreds.password}\nOwner: ${recentCreds.ownerName}`,
+                    `Delta Content Manager - Agency Login Credentials\nEmail: ${recentCreds.ownerEmail}\nPassword: ${recentCreds.password}\nOwner: ${recentCreds.ownerName}`,
                     'banner'
                   )
                 }

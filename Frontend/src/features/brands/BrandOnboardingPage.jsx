@@ -22,7 +22,14 @@ import styles from './BrandOnboardingPage.module.css';
 
 function BrandOnboardingPage() {
   const navigate = useNavigate();
-  const { createBrand } = usePlannerStore();
+  const { createBrand, isOwner } = usePlannerStore();
+
+  React.useEffect(() => {
+    if (isOwner && !isOwner()) {
+      toast.error('Only Agency Owners have permission to onboard new client brands.');
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isOwner, navigate]);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [validationError, setValidationError] = useState('');
