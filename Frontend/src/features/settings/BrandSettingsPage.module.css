@@ -1,0 +1,367 @@
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 5rem 1.5rem;
+  color: var(--charcoal, #252824);
+  background-color: var(--canvas, #F4F0E8);
+}
+
+.header {
+  margin-bottom: 2.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.titleArea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.title {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--charcoal, #252824);
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  font-size: 0.9rem;
+  color: rgba(37, 40, 36, 0.7);
+  margin: 0;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.saveBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--terracotta, #B66B45);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 9px;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 2px 6px rgba(182, 107, 69, 0.2);
+}
+
+.saveBtn:hover:not(:disabled) {
+  background-color: #9e5b38;
+  transform: translateY(-1px);
+}
+
+.saveBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Card Styles */
+.card {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(37, 40, 36, 0.1);
+  border-radius: 14px;
+  padding: 1.75rem;
+  margin-bottom: 1.75rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(37, 40, 36, 0.08);
+}
+
+.cardTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cardIcon {
+  color: var(--sage, #647568);
+}
+
+.cardTitle {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--charcoal, #252824);
+}
+
+.cardDescription {
+  font-size: 0.85rem;
+  color: rgba(37, 40, 36, 0.65);
+  margin-top: 0.2rem;
+}
+
+/* Auto-fetch banner */
+.autoFetchBanner {
+  background: linear-gradient(135deg, rgba(100, 117, 104, 0.08), rgba(182, 107, 69, 0.08));
+  border: 1px dashed rgba(100, 117, 104, 0.35);
+  border-radius: 10px;
+  padding: 1.15rem;
+  margin-bottom: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.autoFetchTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--charcoal, #252824);
+}
+
+.autoFetchInputRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.autoFetchInput {
+  flex: 1;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid rgba(37, 40, 36, 0.2);
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.autoFetchBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  background-color: var(--sage, #647568);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.autoFetchBtn:hover:not(:disabled) {
+  background-color: #516055;
+}
+
+.autoFetchBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Form Grid */
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.fullWidth {
+  grid-column: span 2;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(37, 40, 36, 0.85);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.input,
+.textarea {
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid rgba(37, 40, 36, 0.18);
+  background-color: #FFFFFF;
+  color: var(--charcoal, #252824);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--terracotta, #B66B45);
+}
+
+.textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+/* Service Account Info Strip */
+.serviceEmailNotice {
+  background-color: var(--surface, #E5DED2);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.serviceEmailText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.serviceEmailLabel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: rgba(37, 40, 36, 0.7);
+}
+
+.serviceEmailCode {
+  font-family: monospace;
+  font-size: 0.86rem;
+  color: var(--charcoal, #252824);
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.copyEmailBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 7px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(37, 40, 36, 0.15);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--charcoal, #252824);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.copyEmailBtn:hover {
+  background-color: #faf8f5;
+  border-color: rgba(37, 40, 36, 0.3);
+}
+
+.syncActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(37, 40, 36, 0.08);
+}
+
+.testBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  background-color: var(--surface, #E5DED2);
+  border: 1px solid rgba(37, 40, 36, 0.15);
+  color: var(--charcoal, #252824);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.testBtn:hover:not(:disabled) {
+  background-color: #d8d0c2;
+}
+
+.testBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Danger Zone */
+.dangerCard {
+  border-color: rgba(220, 38, 38, 0.3);
+  background-color: #fffaf9;
+}
+
+.dangerHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.dangerIcon {
+  color: #dc2626;
+}
+
+.dangerTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #dc2626;
+  margin: 0;
+}
+
+.dangerText {
+  font-size: 0.88rem;
+  color: rgba(37, 40, 36, 0.75);
+  margin-bottom: 1.25rem;
+  line-height: 1.5;
+}
+
+.deleteBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #dc2626;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 9px;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.deleteBtn:hover {
+  background-color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+  .fullWidth {
+    grid-column: span 1;
+  }
+}
+

@@ -1,0 +1,83 @@
+/**
+ * Universal Media & Google Drive Link Resolver
+ * Handles Drive file IDs, dynamic video auto-thumbnails, and responsive preview embeds
+ */
+
+export function parseDriveFileId(url) {
+  if (!url || typeof url !== 'string' || url === 'undefined' || url === 'null') return null;
+  const trimmed = url.trim();
+
+  // Pattern 1: /file/d/FILE_ID
+  const match1 = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (match1 && match1[1]) return match1[1];
+
+  // Pattern 2: id=FILE_ID
+  const match2 = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (match2 && match2[1]) return match2[1];
+
+  // Pattern 3: googleusercontent.com/d/FILE_ID
+  const match3 = trimmed.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+  if (match3 && match3[1]) return match3[1];
+
+  // Pattern 4: drive.google.com/open?id=FILE_ID
+  const match4 = trimmed.match(/\/open\?id=([a-zA-Z0-9_-]+)/);
+  if (match4 && match4[1]) return match4[1];
+
+  return null;
+}
+
+export function resolveMediaInfo(rawUrl, contentType = 'single') {
+  if (!rawUrl || typeof rawUrl !== 'string' || rawUrl === 'undefined' || rawUrl === 'null' || !rawUrl.trim()) {
+    return {
+      hasMedia: false,
+      url: '',
+      thumbnailUrl: '',
+      directUrl: '',
+      embedUrl: '',
+      isDrive: false,
+      fileId: null,
+      isVideo: contentType === 'reel',
+      isCarousel: contentType === 'carousel',
+    };
+  }
+
+  const trimmed = rawUrl.trim();
+  const fileId = parseDriveFileId(trimmed);
+
+  const isVideo =
+    contentType === 'reel' ||
+    trimmed.toLowerCase().endsWith('.mp4') ||
+    trimmed.toLowerCase().endsWith('.mov') ||
+    trimmed.toLowerCase().endsWith('.webm') ||
+    trimmed.toLowerCase().includes('video');
+
+  const isCarousel = contentType === 'carousel';
+
+  if (fileId) {
+    return {
+      hasMedia: true,
+      url: trimmed,
+      fileId,
+      isDrive: true,
+      // Google Drive provides automatic video frame & image thumbnails via this endpoint
+      thumbnailUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`,
+      directUrl: `https://lh3.googleusercontent.com/d/${fileId}`,
+      embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+      isVideo,
+      isCarousel,
+    };
+  }
+
+  // Standard web URL (Unsplash, direct MP4, or cloud hosting)
+  return {
+    hasMedia: true,
+    url: trimmed,
+    fileId: null,
+    isDrive: false,
+    thumbnailUrl: isVideo ? '' : trimmed,
+    directUrl: trimmed,
+    embedUrl: trimmed,
+    isVideo,
+    isCarousel,
+  };
+}

@@ -1,0 +1,194 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Building2,
+  Plus,
+  Calendar,
+  Layers,
+  Settings,
+  ArrowRight,
+  FileSpreadsheet,
+  CheckCircle2,
+  Clock,
+  Sparkles,
+} from 'lucide-react';
+import { usePlannerStore } from '../../store/usePlannerStore';
+import styles from './AgencyDashboard.module.css';
+
+export default function AgencyDashboard() {
+  const navigate = useNavigate();
+  const { brands, contentItems, assignments, currentAgency, setActiveBrandId } = usePlannerStore();
+
+  const handleSelectBrand = (brand) => {
+    setActiveBrandId(brand.id || brand._id);
+    const slug = brand.slug || brand.handle?.replace(/^@/, '') || brand.id;
+    navigate(`/${slug}/content-planner`);
+  };
+
+  const agencyDisplayName = currentAgency?.agencyName || 'Agency Dashboard';
+
+  return (
+    <div className={styles.dashboardContainer}>
+      {/* Top Header */}
+      <div className={styles.header}>
+        <div>
+          <div className={styles.agencyBadge}>
+            <Building2 size={13} />
+            <span>Agency Management</span>
+          </div>
+          <h1 className={styles.title}>{agencyDisplayName}</h1>
+          <p className={styles.subtitle}>
+            Overview of all client brands, scheduled deliverables, and real-time spreadsheet integrations.
+          </p>
+        </div>
+
+        <button
+          className={styles.onboardBtn}
+          onClick={() => navigate('/brand-onboard')}
+        >
+          <Plus size={16} />
+          <span>Onboard New Brand</span>
+        </button>
+      </div>
+
+      {/* Overview Stat Strip */}
+      <div className={styles.statsStrip}>
+        <div className={styles.statBox}>
+          <span className={styles.statNumber}>{brands.length}</span>
+          <span className={styles.statLabel}>Client Brands</span>
+        </div>
+        <div className={styles.statBox}>
+          <span className={styles.statNumber}>{contentItems.length}</span>
+          <span className={styles.statLabel}>Total Deliverables</span>
+        </div>
+        <div className={styles.statBox}>
+          <span className={styles.statNumber}>{assignments.length}</span>
+          <span className={styles.statLabel}>Scheduled Posts</span>
+        </div>
+      </div>
+
+      {/* Brands Grid Section */}
+      <div className={styles.brandsSection}>
+        <div className={styles.sectionHeader}>
+          <h2 className={styles.sectionTitle}>Client Workspaces ({brands.length})</h2>
+          <span className={styles.sectionSubtitle}>
+            Select any client workspace to access its content calendar, deliverables tray, and sync settings.
+          </span>
+        </div>
+
+        {brands.length === 0 ? (
+          <div className={styles.emptyCard}>
+            <div className={styles.emptyIconCircle}>
+              <Sparkles size={28} />
+            </div>
+            <h3 className={styles.emptyTitle}>No Client Brands Added Yet</h3>
+            <p className={styles.emptyDesc}>
+              Welcome to your agency workspace! Get started by onboarding your first client brand to connect spreadsheets and plan content.
+            </p>
+            <button
+              className={styles.emptyActionBtn}
+              onClick={() => navigate('/brand-onboard')}
+            >
+              <Plus size={16} />
+              <span>Onboard First Client Brand</span>
+            </button>
+          </div>
+        ) : (
+          <div className={styles.brandsGrid}>
+            {brands.map((brand) => {
+              const brandContent = contentItems.filter((c) => c.brandId === brand.id || c.brandId === brand._id);
+              const brandAssignments = assignments.filter((a) => a.brandId === brand.id || a.brandId === brand._id);
+              const slug = brand.slug || brand.handle?.replace(/^@/, '') || brand.id;
+
+              return (
+                <div
+                  key={brand.id || brand._id}
+                  className={styles.brandCard}
+                  onClick={() => handleSelectBrand(brand)}
+                >
+                  <div className={styles.brandCardHeader}>
+                    <div className={styles.avatarWrapper}>
+                      {brand.avatar ? (
+                        <img
+                          src={brand.avatar}
+                          alt={brand.name}
+                          className={styles.avatarImg}
+                        />
+                      ) : (
+                        <div className={styles.avatarFallback}>
+                          {(brand.name || 'B').charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className={styles.brandMeta}>
+                      <h3 className={styles.brandName}>{brand.name}</h3>
+                      <span className={styles.brandHandle}>{brand.handle}</span>
+                    </div>
+                  </div>
+
+                  {brand.tagline && (
+                    <p className={styles.brandTagline}>{brand.tagline}</p>
+                  )}
+
+                  <div className={styles.brandMetricsRow}>
+                    <div className={styles.metricItem}>
+                      <Layers size={13} />
+                      <span>{brandContent.length} Deliverables</span>
+                    </div>
+                    <div className={styles.metricItem}>
+                      <Calendar size={13} />
+                      <span>{brandAssignments.length} Scheduled</span>
+                    </div>
+                  </div>
+
+                  <div className={styles.cardFooter}>
+                    <div className={styles.syncStatusTag}>
+                      {brand.googleSheetLink ? (
+                        <>
+                          <CheckCircle2 size={12} className={styles.greenIcon} />
+                          <span>Sheet Connected</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock size={12} className={styles.mutedIcon} />
+                          <span>No Sheet</span>
+                        </>
+                      )}
+                    </div>
+
+                    <div className={styles.actionGroup}>
+                      <button
+                        type="button"
+                        className={styles.settingsIconBtn}
+                        title="Brand Settings"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveBrandId(brand.id || brand._id);
+                          navigate(`/${slug}/setting`);
+                        }}
+                      >
+                        <Settings size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.launchBtn}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectBrand(brand);
+                        }}
+                      >
+                        <span>Open Planner</span>
+                        <ArrowRight size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+

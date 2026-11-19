@@ -1,0 +1,14 @@
+{
+  "name": "delta-content-manager",
+  "version": "1.0.0",
+  "description": "Delta Content Manager — Backend, Frontend (Agency Studio), and Admin Portal",
+  "scripts": {
+    "dev:backend": "npm --prefix Backend run dev",
+    "dev:frontend": "npm --prefix Frontend run dev",
+    "dev:admin": "npm --prefix Admin run dev",
+    "build:all": "npm --prefix Frontend run build && npm --prefix Admin run build"
+  },
+  "keywords": ["agency", "content-planner", "google-sheets", "admin-portal"],
+  "author": "Delta Manager",
+  "license": "ISC"
+}

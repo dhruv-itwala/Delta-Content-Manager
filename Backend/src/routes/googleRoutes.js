@@ -1,0 +1,397 @@
+import mongoose from 'mongoose';
+import express from 'express';
+import { googleService } from '../services/googleService.js';
+import { CalendarAssignment } from '../models/CalendarAssignment.js';
+import { Brand } from '../models/Brand.js';
+import { contentService } from '../services/contentService.js';
+import { calendarService } from '../services/calendarService.js';
+import { optionalAuthenticate } from '../middleware/auth.js';
+
+const router = express.Router();
+
+router.use(optionalAuthenticate);
+
+// Parse Google Drive URL into direct preview URL & high-res thumbnail
+router.post('/drive/parse-url', async (req, res) => {
+  try {
+    const { url, apiKey } = req.body;
+    if (!url) {
+      return res.status(400).json({ message: 'Google Drive URL is required.' });
+    }
+
+    const parsed = await googleService.resolveDriveFile({ url, apiKey });
+    if (!parsed) {
+      return res.status(400).json({
+        message: 'Could not extract Google Drive File ID. Please ensure the link is a valid shareable Google Drive link.',
+      });
+    }
+
+    res.status(200).json({ success: true, data: parsed });
+  } catch (error) {
+    res.status(500).json({ message: 'Error parsing Google Drive URL.', error: error.message });
+  }
+});
+
+// Prepare Google Sheets rows from an active calendar plan
+router.get('/sheets/export/:calendarPlanId', async (req, res) => {
+  try {
+    const { calendarPlanId } = req.params;
+    let assignments = [];
+
+    // Safely check if calendarPlanId is a valid 24-char ObjectId
+    if (mongoose.Types.ObjectId.isValid(calendarPlanId)) {
+      assignments = await CalendarAssignment.find({ calendarPlanId })
+        .populate('contentItemId')
+        .sort({ scheduledDate: 1, sequencePosition: 1 });
+    }
+
+    let brand = null;
+    if (assignments.length > 0 && mongoose.Types.ObjectId.isValid(assignments[0].brandId)) {
+      brand = await Brand.findById(assignments[0].brandId);
+    }
+
+    const sheetsGrid = googleService.formatAssignmentsForSheets(brand?.name || 'Brand', assignments);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        brandName: brand?.name || 'Brand',
+        totalRows: Math.max(0, sheetsGrid.length - 1),
+        grid: sheetsGrid,
+      },
+    });
+  } catch (error) {
+    console.error('[Google Sheets Export Error]', error);
+    res.status(500).json({ message: 'Failed to format Google Sheets data.', error: error.message });
+  }
+});
+
+// Format client-provided assignments directly for Google Sheets
+router.post('/sheets/format', (req, res) => {
+  try {
+    const { brandName, assignments } = req.body;
+    const sheetsGrid = googleService.formatAssignmentsForSheets(brandName || 'Brand', assignments || []);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        brandName: brandName || 'Brand',
+        totalRows: Math.max(0, sheetsGrid.length - 1),
+        grid: sheetsGrid,
+      },
+    });
+  } catch (error) {
+    console.error('[Google Sheets Format Error]', error);
+    res.status(500).json({ message: 'Failed to format Google Sheets data.', error: error.message });
+  }
+});
+
+// Get available tabs in a Google Sheet
+router.post('/sheets/tabs', async (req, res) => {
+  try {
+    const { sheetUrl, apiKey } = req.body;
+    if (!sheetUrl) {
+      return res.status(400).json({ message: 'Google Sheet URL is required.' });
+    }
+
+    const tabs = await googleService.getSpreadsheetTabs({ sheetUrl, apiKey });
+    res.status(200).json({ success: true, data: { tabs } });
+  } catch (error) {
+    console.error('[Google Sheets Tabs Error]', error);
+    res.status(500).json({ message: 'Failed to inspect Google Sheet tabs.', error: error.message });
+  }
+});
+
+// Test Service Account connection and permissions
+router.post('/sheets/test-connection', async (req, res) => {
+  try {
+    const { sheetUrl, serviceAccount } = req.body;
+    if (!sheetUrl) {
+      return res.status(400).json({ message: 'Google Sheet URL is required.' });
+    }
+
+    const result = await googleService.testServiceAccountAccess({
+      sheetUrl,
+      serviceAccount,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Connected successfully to "${result.title}"! Service Account has verified read/write access.`,
+      data: result,
+    });
+  } catch (error) {
+    console.error('[Service Account Test Connection Error]', error);
+    res.status(400).json({
+      success: false,
+      message: error.message || 'Failed to connect to Google Sheet via Service Account.',
+    });
+  }
+});
+
+// Write planned posts directly to Google Sheet via Google Service Account
+router.post('/sheets/write', async (req, res) => {
+  try {
+    const { brandId, sheetUrl, serviceAccount, tabName, assignments, brandName } = req.body;
+    if (!sheetUrl) {
+      return res.status(400).json({ message: 'Google Sheet URL is required.' });
+    }
+
+    let saCreds = serviceAccount;
+    let bName = brandName || 'Brand';
+
+    if (brandId && mongoose.Types.ObjectId.isValid(brandId)) {
+      const brand = await Brand.findById(brandId);
+      if (brand) {
+        if (!saCreds && brand.googleServiceAccountJson) {
+          saCreds = brand.googleServiceAccountJson;
+        }
+        bName = brand.name;
+      }
+    }
+
+    const result = await googleService.writeToGoogleSheet({
+      sheetUrl,
+      serviceAccount: saCreds,
+      tabName: tabName || 'Content Schedule',
+      assignments: assignments || [],
+      brandName: bName,
+    });
+
+    if (brandId && mongoose.Types.ObjectId.isValid(brandId)) {
+      await Brand.findByIdAndUpdate(brandId, {
+        lastUpdatedSheetAt: new Date(),
+        sheetSyncStatus: 'synced',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Updated Google Sheet tab "${result.tabName}" with ${result.totalRows} posts in real time!`,
+      data: result,
+    });
+  } catch (error) {
+    console.error('[Service Account Write Error]', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to update Google Sheet.',
+    });
+  }
+});
+
+// Auto-sync posts from Google Sheet with smart tab resolution
+router.post('/sheets/auto-sync', async (req, res) => {
+  try {
+    const { brandId, sheetUrl, apiKey, month, year, tabName, serviceAccount } = req.body;
+    if (!sheetUrl) {
+      return res.status(400).json({ message: 'Google Sheet URL is required.' });
+    }
+
+    let saCreds = serviceAccount;
+    if (!saCreds && brandId && mongoose.Types.ObjectId.isValid(brandId)) {
+      const brand = await Brand.findById(brandId);
+      if (brand?.googleServiceAccountJson) {
+        saCreds = brand.googleServiceAccountJson;
+      }
+    }
+
+    const result = await googleService.autoSyncSheet({
+      sheetUrl,
+      apiKey,
+      month,
+      year,
+      tabName,
+      serviceAccount: saCreds,
+    });
+
+    if (brandId && mongoose.Types.ObjectId.isValid(brandId)) {
+      await Brand.findByIdAndUpdate(brandId, {
+        lastSyncedFromSheetAt: new Date(),
+        sheetSyncStatus: 'synced',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Auto-synced ${result.items.length} posts from Google Sheet tab "${result.tabName}"!`,
+      data: result,
+    });
+  } catch (error) {
+    console.error('[Google Sheets Auto-Sync Error]', error);
+    res.status(500).json({ message: 'Auto-sync failed.', error: error.message });
+  }
+});
+
+// Pull posts directly from an online Google Sheet
+router.post('/sheets/pull', async (req, res) => {
+  try {
+    const { brandId, sheetUrl, apiKey, tabName, calendarPlanId, organizationId, autoCommit } = req.body;
+    if (!sheetUrl) {
+      return res.status(400).json({ message: 'Google Sheet URL is required.' });
+    }
+
+    const pullResult = await googleService.pullGoogleSheet({ sheetUrl, apiKey, tabName });
+
+    // If brandId is provided and valid, update Brand status
+    if (brandId && mongoose.Types.ObjectId.isValid(brandId)) {
+      await Brand.findByIdAndUpdate(brandId, {
+        lastSyncedFromSheetAt: new Date(),
+        sheetSyncStatus: 'synced',
+      });
+    }
+
+    // If autoCommit is true and we have valid DB identifiers, persist directly to MongoDB
+    let savedItems = [];
+    if (autoCommit && brandId && mongoose.Types.ObjectId.isValid(brandId)) {
+      for (const item of pullResult.items) {
+        const deliverable = await contentService.createDeliverable({
+          organizationId: organizationId || req.user.organizationId,
+          brandId,
+          data: {
+            title: item.title,
+            contentType: item.contentType,
+            caption: item.caption,
+            hashtags: item.hashtags,
+            status: item.status,
+            media: item.mediaUrl ? [{ url: item.mediaUrl, type: 'image', isCover: true }] : [],
+          },
+          userId: req.user._id,
+        });
+
+        if (item.scheduledDate && calendarPlanId && mongoose.Types.ObjectId.isValid(calendarPlanId)) {
+          await calendarService.scheduleDeliverable({
+            organizationId: organizationId || req.user.organizationId,
+            brandId,
+            calendarPlanId,
+            contentItemId: deliverable._id,
+            scheduledDate: item.scheduledDate,
+            publishTime: item.publishTime || '12:00',
+            userId: req.user._id,
+          });
+        }
+        savedItems.push(deliverable);
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Successfully fetched ${pullResult.items.length} posts from tab "${pullResult.tabName}".`,
+      data: {
+        ...pullResult,
+        savedToDatabase: savedItems.length > 0,
+        savedCount: savedItems.length,
+      },
+    });
+  } catch (error) {
+    console.error('[Google Sheets Pull Error]', error);
+    res.status(500).json({ message: 'Failed to pull from Google Sheets.', error: error.message });
+  }
+});
+
+// Push/Update content deliverables back to Google Sheet
+router.post('/sheets/push', async (req, res) => {
+  try {
+    const { brandId, sheetUrl, webhookUrl, tabName, assignments, brandName } = req.body;
+
+    const pushResult = await googleService.pushGoogleSheet({
+      webhookUrl,
+      sheetUrl,
+      tabName,
+      assignments: assignments || [],
+      brandName: brandName || 'Brand',
+    });
+
+    // If brandId is valid, update brand's last updated timestamp
+    if (brandId && mongoose.Types.ObjectId.isValid(brandId)) {
+      await Brand.findByIdAndUpdate(brandId, {
+        lastUpdatedSheetAt: new Date(),
+        sheetSyncStatus: pushResult.webhookStatus.success ? 'synced' : 'pending_manual',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: pushResult.webhookStatus.success
+        ? `Successfully pushed ${pushResult.totalRows} posts directly to Google Sheet tab "${pushResult.tabName}" via Webhook!`
+        : `Prepared ${pushResult.totalRows} posts for Google Sheet tab "${pushResult.tabName}".`,
+      data: pushResult,
+    });
+  } catch (error) {
+    console.error('[Google Sheets Push Error]', error);
+    res.status(500).json({ message: 'Failed to push to Google Sheet.', error: error.message });
+  }
+});
+
+// Get Apps Script Webhook Template code
+router.get('/sheets/apps-script-template', (req, res) => {
+  res.status(200).json({
+    success: true,
+    data: {
+      templateCode: googleService.getAppsScriptTemplate(),
+      instructions: [
+        '1. Open your Google Sheet in your browser.',
+        '2. Click Extensions > Apps Script.',
+        '3. Delete any default code and paste this script.',
+        '4. Click Deploy > New Deployment.',
+        '5. Select Web App, set "Execute as: Me" and "Who has access: Anyone".',
+        '6. Click Deploy, copy the Web App URL, and paste it into Brand Settings > Google Apps Script Webhook URL.',
+      ],
+    },
+  });
+});
+
+// Import deliverables from Google Sheets 2D array or CSV payload
+router.post('/sheets/import', async (req, res) => {
+  try {
+    const { brandId, calendarPlanId, organizationId, rows } = req.body;
+    if (!brandId || !rows || !Array.isArray(rows)) {
+      return res.status(400).json({ message: 'brandId and rows (2D array) are required.' });
+    }
+
+    const parsedItems = googleService.parseSheetsData(rows);
+    const createdItems = [];
+
+    for (const item of parsedItems) {
+      const deliverable = await contentService.createDeliverable({
+        organizationId,
+        brandId,
+        data: {
+          title: item.title,
+          contentType: item.contentType,
+          caption: item.caption,
+          hashtags: item.hashtags,
+          status: item.status,
+          media: item.mediaUrl ? [{ url: item.mediaUrl, type: 'image', isCover: true }] : [],
+        },
+        userId: req.user._id,
+      });
+
+      // If scheduled date is present and calendarPlanId provided, schedule it
+      if (item.scheduledDate && calendarPlanId) {
+        await calendarService.scheduleDeliverable({
+          organizationId,
+          brandId,
+          calendarPlanId,
+          contentItemId: deliverable._id,
+          scheduledDate: item.scheduledDate,
+          publishTime: item.publishTime || '12:00',
+          userId: req.user._id,
+        });
+      }
+
+      createdItems.push(deliverable);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: `Successfully imported ${createdItems.length} deliverables from Google Sheet.`,
+      count: createdItems.length,
+      data: createdItems,
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to import from Google Sheets.', error: error.message });
+  }
+});
+
+export default router;
+

@@ -1,0 +1,637 @@
+.feedSection {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.emptyBrandContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.emptyBrandIcon {
+  color: var(--text-tertiary);
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.emptyBrandTitle {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.emptyBrandDesc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  max-width: 280px;
+  margin-bottom: 20px;
+}
+
+.createBrandActionBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background-color: var(--accent-primary);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.createBrandActionBtn:hover {
+  background-color: var(--accent-primary-hover);
+}
+
+.profileAvatarPlaceholder {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.4rem;
+}
+
+.bioHandle {
+  font-size: 0.74rem;
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.panelHeader {
+  padding: 16px 18px 12px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.panelTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.iconTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.igIcon {
+  color: var(--accent-pink);
+}
+
+.panelTitle {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.plannedBadge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  color: var(--accent-violet);
+  border: 1px solid var(--border-normal);
+}
+
+/* Mode Switcher Tabs */
+.modeTabs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  background-color: var(--bg-app);
+  padding: 3px;
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+}
+
+.modeTab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.modeTab:hover {
+  color: var(--text-primary);
+}
+
+.activeTab {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.modeBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  background-color: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  border-radius: var(--radius-sm);
+  font-size: 0.71rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.bannerInfoIcon {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Profile Scroll Area */
+.feedScrollArea {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background-color: var(--bg-app);
+}
+
+.profileContainer {
+  max-width: 440px;
+  margin: 0 auto;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+/* Profile Header */
+.profileHeader {
+  padding: 18px 18px 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.profileAvatarWrapper {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+}
+
+.profileAvatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  padding: 2px;
+}
+
+.storyRing {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  border-radius: 50%;
+  border: 2px solid;
+  pointer-events: none;
+}
+
+.profileStats {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex: 1;
+}
+
+.statItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.statNumber {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.statLabel {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+}
+
+/* Bio */
+.profileBio {
+  padding: 0 18px 14px 18px;
+}
+
+.bioName {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bioCategory {
+  font-size: 0.74rem;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+
+.bioText {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  margin-bottom: 4px;
+}
+
+.bioLink {
+  font-size: 0.76rem;
+  color: var(--accent-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Story Highlights */
+.highlightsRow {
+  display: flex;
+  gap: 14px;
+  padding: 4px 18px 16px 18px;
+  overflow-x: auto;
+}
+
+.highlightItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.highlightCircle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-normal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+}
+
+.highlightLabel {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  max-width: 50px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Grid Tab Bar */
+.gridTabBar {
+  display: flex;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gridTabItem {
+  flex: 1;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+}
+
+.activeGridTab {
+  color: var(--text-primary);
+  border-bottom: 2px solid var(--text-primary);
+}
+
+/* 3-Column Photo Grid */
+.gridWrapper {
+  padding: 2px;
+}
+
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+.emptyGridState {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-tertiary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+/* Feed Card */
+.feedCard {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  cursor: grab;
+  overflow: hidden;
+  background-color: var(--bg-card);
+  user-select: none;
+}
+
+.feedCard:active {
+  cursor: grabbing;
+}
+
+.dragging {
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.6);
+  border: 2px solid var(--accent-primary);
+}
+
+.feedCardImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--transition-normal);
+}
+
+.feedCardFallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, var(--bg-card), var(--bg-surface-elevated));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+  color: var(--text-tertiary);
+}
+
+.fallbackIcon {
+  opacity: 0.5;
+  margin-bottom: 4px;
+}
+
+.fallbackText {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Reel Specific Elements */
+.reelCenterPlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.reelPlayCircle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: transform var(--transition-fast);
+}
+
+.feedCard:hover .reelPlayCircle {
+  transform: scale(1.12);
+  background: rgba(182, 107, 69, 0.85); /* Terracotta highlight */
+}
+
+.reelFeedFallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(145deg, #181b18, #2a2c28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  text-align: center;
+  border: 1px solid rgba(182, 107, 69, 0.2);
+}
+
+.reelFallbackIconRing {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(182, 107, 69, 0.15);
+  border: 1.5px solid var(--accent-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+  box-shadow: 0 0 14px rgba(182, 107, 69, 0.3);
+}
+
+.reelFallbackBadge {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-primary);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+/* Carousel Specific Elements */
+.carouselSlideBadge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background-color: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 2;
+  box-shadow: var(--shadow-sm);
+}
+
+.carouselFeedFallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(145deg, #1c211e, #29302b);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  text-align: center;
+  border: 1px solid rgba(100, 117, 104, 0.25);
+}
+
+.carouselStackedCard {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: rgba(100, 117, 104, 0.2);
+  border: 1.5px solid var(--accent-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+  box-shadow: 2px 2px 0px rgba(100, 117, 104, 0.4);
+}
+
+.carouselFallbackIcon {
+  color: var(--accent-secondary);
+}
+
+.carouselFallbackBadge {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--accent-secondary);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.feedCard:hover .feedCardImg {
+  transform: scale(1.05);
+}
+
+.sequenceBadge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  background-color: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  z-index: 2;
+  box-shadow: var(--shadow-sm);
+}
+
+.typeBadge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  color: #fff;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  z-index: 2;
+}
+
+/* Card Hover Overlay */
+.cardOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(9, 13, 22, 0.95), rgba(9, 13, 22, 0.4) 60%, transparent);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 8px;
+  z-index: 3;
+}
+
+.feedCard:hover .cardOverlay {
+  opacity: 1;
+}
+
+.overlayDate {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: var(--accent-primary);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.overlayDot {
+  color: var(--text-tertiary);
+}
+
+.overlayTitle {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.statusRow {
+  display: flex;
+}
+
+.statusPill {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+
+.status_scheduled {
+  background-color: rgba(139, 92, 246, 0.25);
+  color: #a78bfa;
+}
+
+.status_ready {
+  background-color: rgba(59, 130, 246, 0.25);
+  color: #60a5fa;
+}
+
+.status_draft {
+  background-color: rgba(100, 116, 139, 0.25);
+  color: #94a3b8;
+}
+
+.status_in-review {
+  background-color: rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+}
+
