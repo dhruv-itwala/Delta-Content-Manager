@@ -1,18 +1,29 @@
 import mongoose from 'mongoose';
 import { Brand } from '../models/Brand.js';
 import { CalendarPlan } from '../models/CalendarPlan.js';
-import { Membership } from '../models/Membership.js';
 import { ContentItem } from '../models/ContentItem.js';
 import { CalendarAssignment } from '../models/CalendarAssignment.js';
 import { isEncrypted, encryptString } from '../services/encryptionService.js';
 
 export const getBrands = async (req, res) => {
   try {
-    const orgId = req.query.organizationId || req.agency?._id || req.user?._id;
+    const rawId = req.agency?._id || req.user?.agencyId || req.user?._id || req.query.organizationId;
     let filter = { isActive: true };
 
-    if (orgId) {
-      filter.$or = [{ organizationId: orgId }, { agencyId: orgId }];
+    if (rawId && rawId !== 'default_org') {
+      const idStr = String(rawId);
+      const orConditions = [
+        { agencyId: idStr },
+        { organizationId: idStr },
+      ];
+      if (mongoose.isValidObjectId(idStr)) {
+        orConditions.push({ agencyId: new mongoose.Types.ObjectId(idStr) });
+        orConditions.push({ organizationId: new mongoose.Types.ObjectId(idStr) });
+      }
+      if (req.agency?.agencyId) {
+        orConditions.push({ agencyId: req.agency.agencyId });
+      }
+      filter.$or = orConditions;
     }
 
     const brands = await Brand.find(filter).sort({ createdAt: 1 });
@@ -39,13 +50,14 @@ export const createBrand = async (req, res) => {
       googleServiceAccountEmail,
     } = req.body;
 
-    const orgId = organizationId || req.agency?._id || req.user?._id || 'default_org';
+    const agencyRef = req.agency?._id || req.user?.agencyId || req.user?._id;
+    const orgId = organizationId || agencyRef || 'default_org';
     const cleanHandle = (handle || '').trim().replace(/^@/, '');
     const cleanSlug = cleanHandle || (name || 'brand').toLowerCase().replace(/[^a-z0-9]/g, '-');
 
     const brand = await Brand.create({
       organizationId: orgId,
-      agencyId: req.agency?._id,
+      agencyId: agencyRef,
       name,
       handle: `@${cleanHandle}`,
       slug: cleanSlug,
@@ -64,6 +76,7 @@ export const createBrand = async (req, res) => {
     const now = new Date();
     await CalendarPlan.create({
       organizationId: orgId,
+      agencyId: agencyRef,
       brandId: brand._id,
       title: `${now.toLocaleString('default', { month: 'long' })} ${now.getFullYear()} Content Plan`,
       month: now.getMonth(),

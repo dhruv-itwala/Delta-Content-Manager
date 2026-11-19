@@ -404,7 +404,7 @@ export default function App() {
               </p>
               <div className={styles.credPills}>
                 <div>
-                  Agency ID: <span className={styles.pillCode}>{recentCreds.agencyId}</span>
+                  Email: <span className={styles.pillCode}>{recentCreds.ownerEmail}</span>
                 </div>
                 <div>
                   Password: <span className={styles.pillCode}>{recentCreds.password}</span>
@@ -416,7 +416,7 @@ export default function App() {
               <button
                 onClick={() =>
                   copyToClipboard(
-                    `Delta Content Manager — Agency Login Credentials\nAgency ID: ${recentCreds.agencyId}\nPassword: ${recentCreds.password}\nOwner: ${recentCreds.ownerName}\nPortal: http://localhost:5173`,
+                    `Delta Content Manager — Agency Login Credentials\nEmail: ${recentCreds.ownerEmail}\nPassword: ${recentCreds.password}\nOwner: ${recentCreds.ownerName}`,
                     'banner'
                   )
                 }

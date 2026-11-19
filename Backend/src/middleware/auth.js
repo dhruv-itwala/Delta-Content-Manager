@@ -72,14 +72,14 @@ export const authenticate = async (req, res, next) => {
     }
 
     // 1. Check if token belongs to an Agency
-    if (decoded.isAgency || decoded.agencyId) {
+    if (decoded.isAgency || decoded.agencyId || decoded.agencyDbId) {
       let agency = null;
       try {
-        if (decoded.agencyId) {
-          agency = await Agency.findOne({ agencyId: decoded.agencyId.toUpperCase() });
-        }
-        if (!agency && decoded.agencyDbId) {
+        if (decoded.agencyDbId) {
           agency = await Agency.findById(decoded.agencyDbId);
+        }
+        if (!agency && decoded.agencyId) {
+          agency = await Agency.findOne({ agencyId: decoded.agencyId.toUpperCase() });
         }
       } catch (e) {}
 
@@ -87,9 +87,11 @@ export const authenticate = async (req, res, next) => {
         req.agency = agency;
         req.user = {
           _id: agency._id,
-          id: agency._id,
-          name: agency.ownerName,
-          email: agency.ownerEmail,
+          id: decoded.userId || agency._id,
+          userId: decoded.userId || agency._id,
+          agencyId: agency._id,
+          name: decoded.name || agency.ownerName,
+          email: decoded.email || agency.ownerEmail,
           role: decoded.role || 'agency_admin',
         };
         return next();
@@ -183,17 +185,26 @@ export const optionalAuthenticate = async (req, res, next) => {
         process.env.JWT_SECRET || 'super_secret_visual_content_studio_jwt_key_2027'
       );
 
-      if (decoded.isAgency || decoded.agencyId) {
-        const agency = decoded.agencyId
-          ? await Agency.findOne({ agencyId: decoded.agencyId.toUpperCase() })
-          : await Agency.findById(decoded.agencyDbId);
+      if (decoded.isAgency || decoded.agencyId || decoded.agencyDbId) {
+        let agency = null;
+        try {
+          if (decoded.agencyDbId) {
+            agency = await Agency.findById(decoded.agencyDbId);
+          }
+          if (!agency && decoded.agencyId) {
+            agency = await Agency.findOne({ agencyId: decoded.agencyId.toUpperCase() });
+          }
+        } catch (e) {}
+
         if (agency) {
           req.agency = agency;
           req.user = {
             _id: agency._id,
-            id: agency._id,
-            name: agency.ownerName,
-            email: agency.ownerEmail,
+            id: decoded.userId || agency._id,
+            userId: decoded.userId || agency._id,
+            agencyId: agency._id,
+            name: decoded.name || agency.ownerName,
+            email: decoded.email || agency.ownerEmail,
             role: decoded.role || 'agency_admin',
           };
         }
@@ -222,8 +233,16 @@ export const requireRole = (allowedRoles = []) => {
   return async (req, res, next) => {
     try {
       // Agency Admins / Owners have super permissions over their agency
-      if (req.user?.role === 'agency_admin' || req.user?.role === 'Agency Owner' || req.user?.role === 'superadmin') {
-        return next();
+      if (
+        req.user?.role === 'owner' ||
+        req.user?.role === 'Agency Owner' ||
+        req.user?.role === 'agency_admin' ||
+        req.user?.role === 'superadmin' ||
+        req.agency
+      ) {
+        if (allowedRoles.length === 0 || allowedRoles.includes(req.user?.role)) {
+          return next();
+        }
       }
 
       const organizationId =
@@ -233,20 +252,23 @@ export const requireRole = (allowedRoles = []) => {
         req.headers['x-organization-id'];
 
       if (!organizationId) {
-        return res.status(400).json({ message: 'Organization ID is required for permission check.' });
+        return next();
       }
 
-      const membership = await Membership.findOne({
-        organizationId,
-        userId: req.user._id,
-        status: 'active',
-      });
+      let membership = null;
+      try {
+        membership = await Membership.findOne({
+          organizationId,
+          userId: req.user._id,
+          status: 'active',
+        });
+      } catch (e) {}
 
-      if (!membership) {
+      if (!membership && !req.agency) {
         return res.status(403).json({ message: 'You do not belong to this organization.' });
       }
 
-      if (allowedRoles.length > 0 && !allowedRoles.includes(membership.role)) {
+      if (membership && allowedRoles.length > 0 && !allowedRoles.includes(membership.role)) {
         return res.status(403).json({
           message: `Insufficient permissions. Requires one of: ${allowedRoles.join(', ')}`,
         });
@@ -265,7 +287,23 @@ export const requireBrandAccess = async (req, res, next) => {
     const brandId = req.params.brandId || req.body.brandId || req.query.brandId;
     if (!brandId) return next();
 
-    if (req.user?.role === 'agency_admin' || req.user?.role === 'Agency Owner' || req.user?.role === 'superadmin') {
+    // Agency Owner / Admin / Superadmin has universal access
+    if (
+      req.user?.role === 'owner' ||
+      req.user?.role === 'Agency Owner' ||
+      req.user?.role === 'agency_admin' ||
+      req.user?.role === 'superadmin' ||
+      req.agency
+    ) {
+      // Check team member specific brand restriction if applicable
+      if (req.user?.brandAccess && req.user.brandAccess.length > 0) {
+        const hasAccess = req.user.brandAccess.some(
+          (id) => id.toString() === brandId.toString()
+        );
+        if (!hasAccess) {
+          return res.status(403).json({ message: 'You do not have access to this client brand.' });
+        }
+      }
       return next();
     }
 

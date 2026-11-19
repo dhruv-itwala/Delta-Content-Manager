@@ -64,7 +64,7 @@ app.use(morgan('dev'));
 app.use('/uploads', express.static(path.resolve('public/uploads')));
 
 // Ping-Pong
-app.get('ping',(req,res)=>{
+app.get('/ping',(req,res)=>{
   return res.status(200).json({
     status:"pong",
     service:"Delta Content Manager Backend API",

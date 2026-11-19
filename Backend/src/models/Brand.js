@@ -105,10 +105,34 @@ const brandSchema = new mongoose.Schema(
       default: true,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
 );
 
+brandSchema.index({ agencyId: 1, handle: 1 });
 brandSchema.index({ organizationId: 1, handle: 1 });
+
+// Nested virtual relationships for hierarchical Brand architecture
+brandSchema.virtual('plans', {
+  ref: 'CalendarPlan',
+  localField: '_id',
+  foreignField: 'brandId',
+});
+
+brandSchema.virtual('contentItems', {
+  ref: 'ContentItem',
+  localField: '_id',
+  foreignField: 'brandId',
+});
+
+brandSchema.virtual('assignments', {
+  ref: 'CalendarAssignment',
+  localField: '_id',
+  foreignField: 'brandId',
+});
 
 // Encrypt sensitive Google Cloud credentials and webhook secrets
 brandSchema.pre('save', function (next) {

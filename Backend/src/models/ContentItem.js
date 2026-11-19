@@ -12,6 +12,11 @@ const mediaSchema = new mongoose.Schema(
 
 const contentItemSchema = new mongoose.Schema(
   {
+    agencyId: {
+      type: mongoose.Schema.Types.Mixed,
+      required: false,
+      index: true,
+    },
     organizationId: {
       type: mongoose.Schema.Types.Mixed,
       required: false,

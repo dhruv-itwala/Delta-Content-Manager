@@ -71,8 +71,21 @@ const agencySchema = new mongoose.Schema(
       default: '',
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
 );
+
+agencySchema.index({ ownerEmail: 1 });
+
+// Virtual relationship to Brand models
+agencySchema.virtual('brands', {
+  ref: 'Brand',
+  localField: '_id',
+  foreignField: 'agencyId',
+});
 
 // Encrypt password & secret tokens using delta-encrypt-decrypt (AES-256-CBC)
 agencySchema.pre('save', function (next) {
@@ -97,6 +110,26 @@ agencySchema.methods.comparePassword = async function (candidatePassword) {
       return await bcrypt.compare(candidatePassword, this.password);
     }
     return this.password === candidatePassword;
+  } catch {
+    return false;
+  }
+};
+
+agencySchema.methods.compareMemberPassword = async function (member, candidatePassword) {
+  try {
+    const memberPass = member.password;
+    if (!memberPass) {
+      // If no dedicated member password set, fall back to agency password
+      return this.comparePassword(candidatePassword);
+    }
+    if (isEncrypted(memberPass)) {
+      const decrypted = decryptString(memberPass);
+      return decrypted === candidatePassword;
+    }
+    if (memberPass.startsWith('$2a$') || memberPass.startsWith('$2b$')) {
+      return await bcrypt.compare(candidatePassword, memberPass);
+    }
+    return memberPass === candidatePassword;
   } catch {
     return false;
   }

@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { Organization } from '../models/Organization.js';
 import { Membership } from '../models/Membership.js';
+import { agencyLogin } from './agencyAuthController.js';
 
 const generateToken = (userId) => {
   return jwt.sign({ userId }, process.env.JWT_SECRET || 'super_secret_visual_content_studio_jwt_key_2027', {
@@ -69,16 +70,15 @@ export const login = async (req, res) => {
     const { email, password } = req.body;
 
     const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(401).json({ message: 'Invalid email or password.' });
+    if (user) {
+      const isMatch = await user.comparePassword(password);
+      if (isMatch) {
+        return sendTokenResponse(user, 200, res);
+      }
     }
 
-    const isMatch = await user.comparePassword(password);
-    if (!isMatch) {
-      return res.status(401).json({ message: 'Invalid email or password.' });
-    }
-
-    sendTokenResponse(user, 200, res);
+    // Check Agency Owner or Agency Team Member
+    return agencyLogin(req, res);
   } catch (error) {
     res.status(500).json({ message: 'Login failed.', error: error.message });
   }

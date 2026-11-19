@@ -19,13 +19,19 @@ export const usePlannerStore = create(
       // Agency Context & Auth
       currentAgency: null,
       setAgency: (agency) => set({ currentAgency: agency }),
-      logoutAgency: () =>
+      logoutAgency: () => {
+        try {
+          localStorage.removeItem('agency_token');
+        } catch (e) {}
         set({
           currentAgency: null,
           currentUser: null,
           activeBrandId: null,
           activePlanId: null,
-        }),
+          brands: [],
+          teamMembers: [],
+        });
+      },
 
       // Super Admin Context
       adminUser: null,
@@ -34,10 +40,6 @@ export const usePlannerStore = create(
 
       // User Authentication
       currentUser: null,
-      isAuthModalOpen: false,
-      authMode: 'login', // 'login' | 'agency' | 'register'
-      openAuthModal: (mode = 'login') => set({ isAuthModalOpen: true, authMode: mode }),
-      closeAuthModal: () => set({ isAuthModalOpen: false }),
       setCurrentUser: (user) => set({ currentUser: user }),
       logoutUser: () => set({ currentUser: null }),
 
@@ -73,9 +75,10 @@ export const usePlannerStore = create(
       teamMembers: [],
       fetchTeamMembers: async () => {
         const agency = get().currentAgency;
-        if (!agency?.agencyId) return;
+        const agId = agency?.agencyId || agency?._id;
+        if (!agId) return;
         try {
-          const res = await api.agency.getTeamMembers(agency.agencyId);
+          const res = await api.agency.getTeamMembers(agId);
           if (res.data?.teamMembers) {
             set({ teamMembers: res.data.teamMembers });
           }
@@ -85,10 +88,11 @@ export const usePlannerStore = create(
       },
       addTeamMember: async (member) => {
         const agency = get().currentAgency;
+        const agId = agency?.agencyId || agency?._id;
         set((state) => ({ teamMembers: [member, ...state.teamMembers] }));
-        if (agency?.agencyId) {
+        if (agId) {
           try {
-            const res = await api.agency.addTeamMember(agency.agencyId, member);
+            const res = await api.agency.addTeamMember(agId, member);
             if (res.data?.teamMembers) {
               set({ teamMembers: res.data.teamMembers });
             }
@@ -99,14 +103,15 @@ export const usePlannerStore = create(
       },
       updateTeamMember: async (id, updates) => {
         const agency = get().currentAgency;
+        const agId = agency?.agencyId || agency?._id;
         set((state) => ({
           teamMembers: state.teamMembers.map((m) =>
             m.id === id || m._id === id ? { ...m, ...updates } : m
           ),
         }));
-        if (agency?.agencyId) {
+        if (agId) {
           try {
-            const res = await api.agency.updateTeamMember(agency.agencyId, id, updates);
+            const res = await api.agency.updateTeamMember(agId, id, updates);
             if (res.data?.teamMembers) {
               set({ teamMembers: res.data.teamMembers });
             }
@@ -117,17 +122,18 @@ export const usePlannerStore = create(
       },
       removeTeamMember: async (id) => {
         const agency = get().currentAgency;
+        const agId = agency?.agencyId || agency?._id;
         set((state) => ({
           teamMembers: state.teamMembers.filter((m) => m.id !== id && m._id !== id),
         }));
-        if (agency?.agencyId) {
+        if (agId) {
           try {
-            const res = await api.agency.removeTeamMember(agency.agencyId, id);
+            const res = await api.agency.removeTeamMember(agId, id);
             if (res.data?.teamMembers) {
               set({ teamMembers: res.data.teamMembers });
             }
           } catch (err) {
-            console.warn('Failed to remove team member in backend:', err?.message);
+            console.warn('Failed to delete team member from backend:', err?.message);
           }
         }
       },

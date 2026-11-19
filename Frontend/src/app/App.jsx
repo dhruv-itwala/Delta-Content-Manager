@@ -8,7 +8,6 @@ import ContentPlanner from '../features/content-planner/ContentPlanner';
 import DeliverablesPage from '../features/deliverables/DeliverablesPage';
 import BrandSettingsPage from '../features/settings/BrandSettingsPage';
 import TeamManagement from '../features/team/TeamManagement';
-import AuthModal from '../features/authentication/AuthModal';
 import AgencyLoginScreen from '../features/authentication/AgencyLoginScreen';
 import { usePlannerStore } from '../store/usePlannerStore';
 import styles from './App.module.css';
@@ -77,7 +76,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </main>
-      <AuthModal />
     </div>
   );
 }

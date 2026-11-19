@@ -14,38 +14,24 @@ const getAgencyQuery = (agencyId) => {
 
 export const agencyLogin = async (req, res) => {
   try {
-    const { agencyId, password, emailOrUsername, email } = req.body;
+    const { email, password, emailOrUsername, agencyId } = req.body;
 
-    if (!agencyId || !password) {
-      return res.status(400).json({ message: 'Agency ID and Password are required' });
+    const cleanEmail = String(email || emailOrUsername || '').trim().toLowerCase();
+    const cleanPass = String(password || '').trim();
+
+    if (!cleanPass || (!cleanEmail && !agencyId)) {
+      return res.status(400).json({ message: 'Email address and password are required' });
     }
-
-    const cleanId = agencyId.trim().toUpperCase();
-    const cleanPass = password.trim();
-    const cleanEmail = (emailOrUsername || email || '').trim().toLowerCase();
 
     let agency = null;
-    try {
-      agency = await Agency.findOne({ agencyId: cleanId });
-    } catch (dbErr) {
-      console.warn('[Agency Auth DB Lookup Warning]', dbErr.message);
-    }
-
-    if (!agency) {
-      return res.status(404).json({ message: `No agency found with ID: ${cleanId}` });
-    }
-
-    if (agency.status === 'suspended') {
-      return res.status(403).json({ message: 'This agency account has been suspended. Please contact Admin.' });
-    }
-
     let isOwnerMatch = false;
     let matchedMember = null;
 
-    // If an email/username was provided
     if (cleanEmail) {
-      // 1. Is it the agency owner logging in with their email?
-      if (agency.ownerEmail?.toLowerCase() === cleanEmail) {
+      // 1. Check if email belongs to an Agency Owner
+      agency = await Agency.findOne({ ownerEmail: cleanEmail });
+
+      if (agency) {
         if (agency.comparePassword && typeof agency.comparePassword === 'function') {
           isOwnerMatch = await agency.comparePassword(cleanPass);
         } else if (agency.password) {
@@ -56,78 +42,71 @@ export const agencyLogin = async (req, res) => {
           }
           if (!isOwnerMatch) isOwnerMatch = cleanPass === agency.password;
         }
-
-        if (!isOwnerMatch) {
-          return res.status(401).json({ message: 'Invalid Password for Agency Owner.' });
-        }
-      } else {
-        // 2. Must be a Team Member logging in
-        matchedMember = (agency.teamMembers || []).find(
-          (m) => m.email?.toLowerCase() === cleanEmail || m.id === cleanEmail
-        );
-
-        if (!matchedMember) {
-          return res.status(404).json({
-            message: `No team member found with email "${cleanEmail}" under Agency ${cleanId}.`,
-          });
-        }
-
-        // Verify member password
-        let passMatch = false;
-        if (matchedMember.password) {
-          try {
-            passMatch = await bcrypt.compare(cleanPass, matchedMember.password);
-          } catch {
-            passMatch = false;
-          }
-          if (!passMatch) passMatch = cleanPass === matchedMember.password;
-        } else {
-          // If member has no dedicated password, allow agency master password
-          try {
-            passMatch = await bcrypt.compare(cleanPass, agency.password);
-          } catch {
-            passMatch = cleanPass === agency.password;
-          }
-        }
-
-        if (!passMatch) {
-          return res.status(401).json({ message: `Invalid Password for ${matchedMember.name}.` });
-        }
-      }
-    } else {
-      // No email provided -> check Owner first
-      if (agency.comparePassword && typeof agency.comparePassword === 'function') {
-        isOwnerMatch = await agency.comparePassword(cleanPass);
-      } else if (agency.password) {
-        try {
-          isOwnerMatch = await bcrypt.compare(cleanPass, agency.password);
-        } catch {
-          isOwnerMatch = false;
-        }
-        if (!isOwnerMatch) isOwnerMatch = cleanPass === agency.password;
       }
 
-      // If owner password did not match, check if password matches any team member
-      if (!isOwnerMatch && agency.teamMembers?.length) {
-        for (const m of agency.teamMembers) {
-          if (m.password) {
-            let memberPassMatch = false;
-            try {
-              memberPassMatch = await bcrypt.compare(cleanPass, m.password);
-            } catch {
-              memberPassMatch = false;
+      // 2. If not matched as owner, check if email belongs to a Team Member across agencies
+      if (!isOwnerMatch) {
+        const memberAgency = await Agency.findOne({ 'teamMembers.email': cleanEmail });
+        if (memberAgency) {
+          agency = memberAgency;
+          const member = agency.teamMembers?.find(
+            (m) => m.email?.toLowerCase() === cleanEmail
+          );
+          if (member) {
+            let passMatch = false;
+            if (agency.compareMemberPassword && typeof agency.compareMemberPassword === 'function') {
+              passMatch = await agency.compareMemberPassword(member, cleanPass);
+            } else if (member.password) {
+              try {
+                passMatch = await bcrypt.compare(cleanPass, member.password);
+              } catch {
+                passMatch = false;
+              }
+              if (!passMatch) passMatch = cleanPass === member.password;
+            } else if (agency.password) {
+              try {
+                passMatch = await bcrypt.compare(cleanPass, agency.password);
+              } catch {
+                passMatch = cleanPass === agency.password;
+              }
             }
-            if (memberPassMatch || cleanPass === m.password) {
-              matchedMember = m;
-              break;
+
+            if (passMatch) {
+              matchedMember = member;
             }
           }
         }
       }
     }
 
-    if (!isOwnerMatch && !matchedMember) {
-      return res.status(401).json({ message: 'Invalid Agency ID or Password.' });
+    // 3. Fallback for legacy requests with agencyId + password
+    if (!isOwnerMatch && !matchedMember && agencyId) {
+      const cleanId = String(agencyId).trim().toUpperCase();
+      agency = await Agency.findOne(getAgencyQuery(cleanId));
+      if (agency) {
+        if (cleanEmail && agency.ownerEmail?.toLowerCase() === cleanEmail) {
+          isOwnerMatch = await agency.comparePassword(cleanPass);
+        } else if (cleanEmail) {
+          matchedMember = agency.teamMembers?.find((m) => m.email?.toLowerCase() === cleanEmail);
+          if (matchedMember) {
+            let passMatch = false;
+            if (agency.compareMemberPassword) {
+              passMatch = await agency.compareMemberPassword(matchedMember, cleanPass);
+            }
+            if (!passMatch) matchedMember = null;
+          }
+        } else {
+          isOwnerMatch = await agency.comparePassword(cleanPass);
+        }
+      }
+    }
+
+    if (!agency || (!isOwnerMatch && !matchedMember)) {
+      return res.status(401).json({ message: 'Invalid email address or password.' });
+    }
+
+    if (agency.status === 'suspended') {
+      return res.status(403).json({ message: 'This agency account has been suspended. Please contact Admin.' });
     }
 
     const authenticatedUser = isOwnerMatch
@@ -139,7 +118,7 @@ export const agencyLogin = async (req, res) => {
           isOwner: true,
         }
       : {
-          id: matchedMember.id,
+          id: matchedMember.id || (matchedMember._id ? matchedMember._id.toString() : `tm_${Date.now()}`),
           name: matchedMember.name,
           email: matchedMember.email,
           role: matchedMember.role || 'Team Member',
@@ -170,7 +149,7 @@ export const agencyLogin = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: `Welcome back to ${agency.name}`,
+      message: `Welcome back, ${authenticatedUser.name}`,
       agency: {
         _id: agency._id,
         agencyId: agency.agencyId,
