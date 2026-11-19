@@ -28,6 +28,28 @@ router.get('/proxy-image', async (req, res) => {
       targetUrl = `https://lh3.googleusercontent.com/d/${driveParsed.fileId}=w1000`;
     }
 
+    // SSRF Prevention: Enforce strict whitelist of allowed Google Media hostnames
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(targetUrl);
+    } catch {
+      return res.status(400).send('Invalid URL format');
+    }
+
+    const allowedHosts = [
+      'googleusercontent.com',
+      'drive.google.com',
+      'docs.google.com',
+      'instagram.com',
+      'cdninstagram.com',
+    ];
+    const isAllowedHost = allowedHosts.some(
+      (h) => parsedUrl.hostname === h || parsedUrl.hostname.endsWith(`.${h}`)
+    );
+    if (!isAllowedHost) {
+      return res.status(403).send('Forbidden: Proxy is restricted to verified Google & CDN media hosts.');
+    }
+
     const response = await fetch(targetUrl, {
       headers: {
         'User-Agent':
