@@ -570,3 +570,21 @@
   to { transform: rotate(360deg); }
 }
 
+
+
+@media (max-width: 640px) {
+  .pageContainer {
+    padding: 16px 12px;
+  }
+
+  .header {
+    padding: 18px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stepperBar {
+    padding: 12px 16px;
+    overflow-x: auto;
+  }
+}

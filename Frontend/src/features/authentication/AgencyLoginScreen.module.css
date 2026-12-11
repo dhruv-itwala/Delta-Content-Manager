@@ -245,3 +245,14 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+
+
+@media (max-width: 640px) {
+  .loginContainer {
+    padding: 16px;
+  }
+
+  .cardHeader {
+    padding: 24px 20px 16px 20px;
+  }
+}

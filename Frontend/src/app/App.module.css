@@ -14,3 +14,20 @@
   min-width: 0;
 }
 
+@media (max-width: 768px) {
+  .appRoot {
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: visible;
+  }
+
+  .mainContent {
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-bottom: 68px;
+  }
+}
+

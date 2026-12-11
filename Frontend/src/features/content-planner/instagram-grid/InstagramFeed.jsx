@@ -41,9 +41,11 @@ export default function InstagramFeed({ feedContainerRef }) {
     openCreateBrand,
     updateBrand,
     canSchedule,
+    canCreateContent,
   } = usePlannerStore();
 
   const isFeedSortable = canSchedule ? canSchedule() : true;
+  const isCreatable = canCreateContent ? canCreateContent() : false;
 
   const brand = getActiveBrand();
   const feedItems = getFeedItems();
@@ -272,15 +274,10 @@ export default function InstagramFeed({ feedContainerRef }) {
             </div>
           </div>
 
-          {/* 3-Column Instagram Grid */}
+          {/* 3-Column Instagram Grid (minimum 9 slots / 3x3) */}
           <div className={styles.gridWrapper}>
             {isLoadingMonthData && feedItems.length === 0 ? (
               <InstagramGridSkeleton count={9} />
-            ) : feedItems.length === 0 ? (
-              <div className={styles.emptyGridState}>
-                <p>No deliverables scheduled yet.</p>
-                <span>Drag items from the Deliverables tray onto calendar dates or click "New Post" above!</span>
-              </div>
             ) : (
               <DndContext
                 sensors={sensors}
@@ -298,6 +295,22 @@ export default function InstagramFeed({ feedContainerRef }) {
                         onClick={() => setSelectedFeedItem(item)}
                         isSortable={isFeedSortable}
                       />
+                    ))}
+                    {Array.from({ length: Math.max(0, 9 - feedItems.length) }).map((_, emptyIdx) => (
+                      <button
+                        key={`empty-slot-${emptyIdx}`}
+                        type="button"
+                        className={styles.emptyGridSlot}
+                        onClick={() => isCreatable && openEditor(null)}
+                        disabled={!isCreatable}
+                        title={isCreatable ? 'Click to add post' : 'Empty grid slot'}
+                      >
+                        {isCreatable ? (
+                          <Plus size={18} className={styles.emptySlotIcon} />
+                        ) : (
+                          <span className={styles.emptySlotDash} />
+                        )}
+                      </button>
                     ))}
                   </div>
                 </SortableContext>

@@ -681,3 +681,43 @@
   color: #fbbf24;
 }
 
+
+
+@media (max-width: 768px) {
+  .calendarSection {
+    height: auto;
+    overflow-y: visible;
+  }
+
+  .monthlyContainer {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .weekdayHeader,
+  .daysGrid {
+    min-width: 640px;
+  }
+
+  .daysGrid {
+    grid-auto-rows: minmax(104px, 1fr);
+  }
+
+  .weeklyGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .todayHeaderCard {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .timelineItem {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+}
