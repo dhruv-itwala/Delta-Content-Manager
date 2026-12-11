@@ -1,9 +1,8 @@
 import React from 'react';
-import { Check } from 'lucide-react';
 
 export const PLATFORMS = [
   { id: 'instagram', label: 'Instagram' },
-  { id: 'linkedin', label: 'LinkedIn' },
+  // { id: 'linkedin', label: 'LinkedIn' },
   { id: 'facebook', label: 'Facebook' },
   { id: 'youtube', label: 'YouTube' },
 ];
@@ -71,27 +70,24 @@ export function PlatformMultiSelect({ value = ['instagram'], onChange, disabled 
             type="button"
             disabled={disabled}
             aria-pressed={isActive}
+            aria-label={p.label}
+            title={p.label}
             onClick={() => toggle(p.id)}
             style={{
               minHeight: '42px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '6px',
-              padding: '8px 10px',
+              padding: '8px',
               borderRadius: '10px',
               border: isActive ? '1.5px solid #14213D' : '1px solid rgba(20, 33, 61, 0.2)',
               backgroundColor: isActive ? '#FCA311' : '#FFFFFF',
-              color: isActive ? '#14213D' : 'rgba(20, 33, 61, 0.78)',
-              fontWeight: isActive ? 700 : 600,
-              fontSize: '0.8rem',
+              color: isActive ? '#14213D' : 'rgba(20, 33, 61, 0.72)',
               cursor: disabled ? 'not-allowed' : 'pointer',
               transition: 'all 150ms ease',
             }}
           >
-            <PlatformGlyph platform={p.id} size={15} />
-            <span>{p.label}</span>
-            {isActive && <Check size={13} strokeWidth={2.8} />}
+            <PlatformGlyph platform={p.id} size={18} />
           </button>
         );
       })}

@@ -16,6 +16,7 @@ import PostEditorModal from './editor/PostEditorModal';
 import ExportModal from './components/ExportModal';
 import CreateBrandModal from '../brands/CreateBrandModal';
 import ImportSpreadsheetModal from '../spreadsheet-import/ImportSpreadsheetModal';
+import { PlannerWorkspaceSkeleton } from '../../components/common/Skeletons';
 import styles from './ContentPlanner.module.css';
 
 export default function ContentPlanner() {
@@ -30,6 +31,8 @@ export default function ContentPlanner() {
     fetchMonthData,
     fetchBrands,
     hasFetchedBrands,
+    isLoadingBrands,
+    brandsError,
     scheduleItem,
     rescheduleItem,
     isCreateBrandOpen,
@@ -92,11 +95,42 @@ export default function ContentPlanner() {
   );
 
   if (!brand) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg-main, #181A18)', color: 'var(--text-secondary, #9DA39A)' }}>
-        Loading workspace...
-      </div>
-    );
+    if (brandsError && hasFetchedBrands && !isLoadingBrands) {
+      return (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+            height: '100vh',
+            background: '#F7F8FA',
+            color: '#14213D',
+            padding: 24,
+            textAlign: 'center',
+          }}
+        >
+          <p style={{ fontWeight: 700, fontSize: '1rem', margin: 0 }}>{brandsError}</p>
+          <button
+            type="button"
+            onClick={() => fetchBrands && fetchBrands()}
+            style={{
+              padding: '10px 18px',
+              borderRadius: 10,
+              border: 'none',
+              background: '#14213D',
+              color: '#FFFFFF',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Retry Loading Workspace
+          </button>
+        </div>
+      );
+    }
+    return <PlannerWorkspaceSkeleton />;
   }
 
   const handleGlobalDragEnd = (event) => {

@@ -19,6 +19,7 @@ import {
   User,
 } from 'lucide-react';
 import InstagramIcon from '../../components/common/InstagramIcon';
+import { FormPageSkeleton } from '../../components/common/Skeletons';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
@@ -38,6 +39,8 @@ export default function BrandSettingsPage() {
     autoSyncBrandSheet,
     canEditBrandSettings,
     canDeleteBrand,
+    isLoadingBrands,
+    hasFetchedBrands,
   } = usePlannerStore();
 
   const canEdit = canEditBrandSettings ? canEditBrandSettings() : false;
@@ -101,6 +104,9 @@ export default function BrandSettingsPage() {
   }, [brand?.id]);
 
   if (!brand) {
+    if (isLoadingBrands || !hasFetchedBrands) {
+      return <FormPageSkeleton />;
+    }
     return (
       <div className={styles.container}>
         <div className={styles.card} style={{ textAlign: 'center', padding: '3rem' }}>

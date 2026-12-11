@@ -10,6 +10,7 @@ import {
   isSameDay,
 } from 'date-fns';
 import CalendarDayCell from './CalendarDayCell';
+import { CalendarGridSkeleton } from '../../../components/common/Skeletons';
 import styles from './Calendar.module.css';
 
 export default function MonthlyView({
@@ -49,7 +50,12 @@ export default function MonthlyView({
       {isLoading && <div className={styles.loadingBar} />}
 
       {/* Days Grid */}
-      <div className={styles.daysGrid}>
+      {isLoading && scheduledItems.length === 0 ? (
+        <div style={{ padding: 12, flex: 1, display: 'flex' }}>
+          <CalendarGridSkeleton cells={35} />
+        </div>
+      ) : (
+        <div className={styles.daysGrid}>
         {days.map((day) => {
           const dateStr = format(day, 'yyyy-MM-dd');
           const dayNumber = format(day, 'd');
@@ -73,6 +79,7 @@ export default function MonthlyView({
           );
         })}
       </div>
+      )}
     </div>
   );
 }

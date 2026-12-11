@@ -6,7 +6,6 @@ import AgencyDashboard from '../features/dashboard/AgencyDashboard';
 import BrandOnboardingPage from '../features/brands/BrandOnboardingPage';
 import ContentPlanner from '../features/content-planner/ContentPlanner';
 import BrandSettingsPage from '../features/settings/BrandSettingsPage';
-import QuickUploadPage from '../features/upload/QuickUploadPage';
 import AgencyLoginScreen from '../features/authentication/AgencyLoginScreen';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { api } from '../services/api';
@@ -77,10 +76,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<AgencyDashboard />} />
-          <Route path="/upload" element={<QuickUploadPage />} />
           <Route path="/brand-onboard" element={<BrandOnboardingPage />} />
           <Route path="/:brandSlug/content-planner" element={<ContentPlanner />} />
-          <Route path="/:brandSlug/upload" element={<QuickUploadPage />} />
           <Route path="/:brandSlug/setting" element={<BrandSettingsPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

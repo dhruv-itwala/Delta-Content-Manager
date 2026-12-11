@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { api } from '../services/api';
 
+let activeMonthRequestToken = 0;
+let brandsFetchPromise = null;
+
 export const usePlannerStore = create(
   persist(
     (set, get) => ({
@@ -12,9 +15,13 @@ export const usePlannerStore = create(
       // User Authentication (Google Login + Admin Approval)
       currentUser: null,
       pendingUser: null,
+      isAuthenticating: false,
+      setAuthenticating: (isAuthenticating) => set({ isAuthenticating }),
       setCurrentUser: (user) => set({ currentUser: user, pendingUser: null }),
       setPendingUser: (user) => set({ pendingUser: user, currentUser: null }),
       logoutUser: async () => {
+        activeMonthRequestToken += 1;
+        brandsFetchPromise = null;
         try {
           await api.auth.logout();
         } catch {}
@@ -25,6 +32,7 @@ export const usePlannerStore = create(
         set({
           currentUser: null,
           pendingUser: null,
+          isAuthenticating: false,
           activeBrandId: null,
           activePlanId: null,
           brands: [],
@@ -32,6 +40,12 @@ export const usePlannerStore = create(
           contentItems: [],
           assignments: [],
           hasFetchedBrands: false,
+          isLoadingBrands: false,
+          isLoadingMonthData: false,
+          isSavingContent: false,
+          isDeletingBrand: false,
+          brandsError: null,
+          monthDataError: null,
         });
       },
 
@@ -211,9 +225,14 @@ export const usePlannerStore = create(
       closeSheetSyncModal: () => set({ isSheetSyncModalOpen: false }),
       setSheetSyncTab: (tab) => set({ sheetSyncTab: tab }),
 
-      // Google Sheet Automatic Background Synchronization
+      // Google Sheet Automatic Background Synchronization & Loading/Error State
       isAutoSyncing: false,
       isLoadingMonthData: false,
+      isSavingContent: false,
+      isDeletingBrand: false,
+      brandsError: null,
+      monthDataError: null,
+      clearErrors: () => set({ brandsError: null, monthDataError: null }),
       autoSyncStatus: '',
       autoSyncError: '',
       autoSyncBrandSheet: async (targetBrandId = null, options = {}) => {
@@ -642,58 +661,71 @@ export const usePlannerStore = create(
       hasFetchedBrands: false,
       isLoadingBrands: false,
       fetchBrands: async () => {
-        set({ isLoadingBrands: true });
-        try {
-          const res = await api.brands.getAll();
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            const backendBrands = res.data.data.map((b) => ({
-              ...b,
-              id: b._id || b.id,
-              slug: b.slug || b.handle?.replace(/^@/, '') || b.name?.toLowerCase().replace(/[^a-z0-9]/g, '-'),
-            }));
+        if (brandsFetchPromise) {
+          return brandsFetchPromise;
+        }
+        set({ isLoadingBrands: true, brandsError: null });
+        brandsFetchPromise = (async () => {
+          try {
+            const res = await api.brands.getAll();
+            if (res.data?.data && Array.isArray(res.data.data)) {
+              const backendBrands = res.data.data.map((b) => ({
+                ...b,
+                id: b._id || b.id,
+                slug: b.slug || b.handle?.replace(/^@/, '') || b.name?.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+              }));
 
-            // Deduplicate brands
-            const seenBrandIds = new Set();
-            const uniqueBrands = [];
-            for (const b of backendBrands) {
-              const bId = String(b.id);
-              if (!seenBrandIds.has(bId)) {
-                seenBrandIds.add(bId);
-                uniqueBrands.push(b);
+              // Deduplicate brands
+              const seenBrandIds = new Set();
+              const uniqueBrands = [];
+              for (const b of backendBrands) {
+                const bId = String(b.id);
+                if (!seenBrandIds.has(bId)) {
+                  seenBrandIds.add(bId);
+                  uniqueBrands.push(b);
+                }
               }
-            }
 
-            // Filter brands if user has restricted brandAccess
-            const currentUser = get().currentUser;
-            let visibleBrands = uniqueBrands;
-            if (
-              currentUser &&
-              !currentUser.isOwner &&
-              Array.isArray(currentUser.brandAccess) &&
-              currentUser.brandAccess.length > 0
-            ) {
-              const allowedSet = new Set(currentUser.brandAccess.map(String));
-              visibleBrands = uniqueBrands.filter(
-                (b) => allowedSet.has(String(b.id)) || allowedSet.has(String(b._id))
-              );
-            }
+              // Filter brands if user has restricted brandAccess
+              const currentUser = get().currentUser;
+              let visibleBrands = uniqueBrands;
+              if (
+                currentUser &&
+                !currentUser.isOwner &&
+                Array.isArray(currentUser.brandAccess) &&
+                currentUser.brandAccess.length > 0
+              ) {
+                const allowedSet = new Set(currentUser.brandAccess.map(String));
+                visibleBrands = uniqueBrands.filter(
+                  (b) => allowedSet.has(String(b.id)) || allowedSet.has(String(b._id))
+                );
+              }
 
-            set((state) => ({
-              brands: visibleBrands,
+              set((state) => ({
+                brands: visibleBrands,
+                hasFetchedBrands: true,
+                isLoadingBrands: false,
+                brandsError: null,
+                activeBrandId: visibleBrands.some(
+                  (b) => b.id === state.activeBrandId || b._id === state.activeBrandId || b.slug === state.activeBrandId
+                )
+                  ? state.activeBrandId
+                  : visibleBrands[0]?.id || null,
+              }));
+            } else {
+              set({ hasFetchedBrands: true, isLoadingBrands: false, brandsError: null });
+            }
+          } catch (e) {
+            set({
               hasFetchedBrands: true,
               isLoadingBrands: false,
-              activeBrandId: visibleBrands.some(
-                (b) => b.id === state.activeBrandId || b._id === state.activeBrandId || b.slug === state.activeBrandId
-              )
-                ? state.activeBrandId
-                : visibleBrands[0]?.id || null,
-            }));
-          } else {
-            set({ hasFetchedBrands: true, isLoadingBrands: false });
+              brandsError: e?.response?.data?.message || e?.message || 'Failed to load brand workspaces',
+            });
+          } finally {
+            brandsFetchPromise = null;
           }
-        } catch (e) {
-          set({ hasFetchedBrands: true, isLoadingBrands: false });
-        }
+        })();
+        return brandsFetchPromise;
       },
 
       getBrandBySlug: (slug) => {
@@ -817,7 +849,8 @@ export const usePlannerStore = create(
 
       fetchMonthData: async (brandId, month, year) => {
         if (!brandId) return;
-        set({ isLoadingMonthData: true });
+        const requestToken = ++activeMonthRequestToken;
+        set({ isLoadingMonthData: true, monthDataError: null });
         try {
           const state = get();
           const m = month !== undefined ? month : (state.currentDate ? state.currentDate.getMonth() : new Date().getMonth());
@@ -859,6 +892,7 @@ export const usePlannerStore = create(
                 ...planData,
               };
             }
+            if (requestToken !== activeMonthRequestToken) return;
             set((prev) => ({
               plans: [...prev.plans.filter((p) => p.id !== targetPlan.id), targetPlan],
               activePlanId: targetPlan.id,
@@ -870,6 +904,7 @@ export const usePlannerStore = create(
           // 2. Fetch deliverables for this brand & month from backend
           try {
             const res = await api.brands.getContent(brandId, { month: m, year: y });
+            if (requestToken !== activeMonthRequestToken) return;
             if (res.data?.data && Array.isArray(res.data.data)) {
               const fetchedItems = res.data.data.map((item) => ({
                 ...item,
@@ -902,12 +937,15 @@ export const usePlannerStore = create(
               });
             }
           } catch (e) {
+            if (requestToken !== activeMonthRequestToken) return;
             console.warn('[Fetch Month Content Warning]', e.message);
+            set({ monthDataError: e?.response?.data?.message || e?.message || 'Failed to load month content' });
           }
 
           // 3. Fetch calendar assignments for this brand & month from backend
           try {
             const res = await api.assignments.getAll({ brandId, month: m, year: y });
+            if (requestToken !== activeMonthRequestToken) return;
             if (res.data?.data && Array.isArray(res.data.data)) {
               const fetchedAssignments = res.data.data.map((a) => ({
                 ...a,
@@ -940,10 +978,13 @@ export const usePlannerStore = create(
               });
             }
           } catch (e) {
+            if (requestToken !== activeMonthRequestToken) return;
             console.warn('[Fetch Month Assignments Warning]', e.message);
           }
         } finally {
-          set({ isLoadingMonthData: false });
+          if (requestToken === activeMonthRequestToken) {
+            set({ isLoadingMonthData: false });
+          }
         }
       },
 

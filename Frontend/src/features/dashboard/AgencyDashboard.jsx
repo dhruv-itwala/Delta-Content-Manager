@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { usePlannerStore } from '../../store/usePlannerStore';
+import { DashboardSkeleton } from '../../components/common/Skeletons';
 import styles from './AgencyDashboard.module.css';
 
 export default function AgencyDashboard() {
@@ -24,12 +25,20 @@ export default function AgencyDashboard() {
     contentItems,
     assignments,
     currentUser,
+    isLoadingBrands,
+    hasFetchedBrands,
+    brandsError,
+    fetchBrands,
     setActiveBrandId,
     deleteBrand,
     isOwner,
     canDeleteBrand,
     canEditBrandSettings,
   } = usePlannerStore();
+
+  if (isLoadingBrands && !hasFetchedBrands && brands.length === 0) {
+    return <DashboardSkeleton />;
+  }
 
   const handleSelectBrand = (brand) => {
     setActiveBrandId(brand.id || brand._id);
@@ -66,6 +75,41 @@ export default function AgencyDashboard() {
       </div>
 
       {/* Overview Stat Strip */}
+      {brandsError && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '12px 16px',
+            marginBottom: 18,
+            borderRadius: 12,
+            background: '#FEF2F2',
+            border: '1px solid #FECACA',
+            color: '#991B1B',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+          }}
+        >
+          <span>{brandsError}</span>
+          <button
+            type="button"
+            onClick={() => fetchBrands && fetchBrands()}
+            style={{
+              padding: '6px 12px',
+              borderRadius: 8,
+              border: 'none',
+              background: '#14213D',
+              color: '#FFFFFF',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
       <div className={styles.statsStrip}>
         <div className={styles.statBox}>
           <span className={styles.statNumber}>{brands.length}</span>

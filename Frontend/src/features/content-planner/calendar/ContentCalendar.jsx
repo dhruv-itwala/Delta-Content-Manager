@@ -40,6 +40,7 @@ export default function ContentCalendar() {
         <WeeklyView
           currentDate={currentDate}
           scheduledItems={scheduledItems}
+          isLoading={isLoadingMonthData}
           onPostClick={openEditor}
           onUnschedule={unassignItem}
           onQuickAdd={handleQuickAdd}
@@ -50,6 +51,7 @@ export default function ContentCalendar() {
         <TodayView
           currentDate={currentDate}
           scheduledItems={scheduledItems}
+          isLoading={isLoadingMonthData}
           onPostClick={openEditor}
           onQuickAdd={handleQuickAdd}
         />

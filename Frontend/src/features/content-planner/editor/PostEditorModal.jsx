@@ -629,35 +629,43 @@ export default function PostEditorModal() {
               </div>
             )}
 
-            {/* Platform Multi-Selector */}
-            <div className={styles.formGroup}>
-              <label className={styles.label}>Target Platforms *</label>
-              <PlatformMultiSelect
-                value={formData.platforms}
-                onChange={(platforms) => setFormData({ ...formData, platforms })}
-                disabled={!isCreatable}
-              />
-            </div>
-
-            {/* Compulsory Scheduled Date */}
-            <div className={styles.formGroup}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                <label className={styles.label} style={{ margin: 0 }}>Scheduled Date *</label>
-                <span style={{ fontSize: '0.74rem', color: formData.scheduledDate ? 'var(--accent-emerald, #059669)' : 'var(--accent-rose, #DC2626)', fontWeight: 600 }}>
-                  {formData.scheduledDate ? `● Scheduled for ${formData.scheduledDate}` : '● Date Required'}
-                </span>
-              </div>
-              <div className={styles.inputWithIcon}>
-                <Calendar size={15} className={styles.fieldIcon} />
-                <input
-                  type="date"
-                  required
-                  disabled={!isSchedulable}
-                  value={formData.scheduledDate}
-                  onChange={(e) => setFormData({ ...formData, scheduledDate: e.target.value })}
-                  className={styles.textInput}
-                  placeholder="Select calendar date"
+            {/* Target Platforms & Compulsory Scheduled Date */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: '12px',
+                alignItems: 'end',
+              }}
+            >
+              <div className={styles.formGroup} style={{ marginBottom: 0 }}>
+                <label className={styles.label}>Target Platforms *</label>
+                <PlatformMultiSelect
+                  value={formData.platforms}
+                  onChange={(platforms) => setFormData({ ...formData, platforms })}
+                  disabled={!isCreatable}
                 />
+              </div>
+
+              <div className={styles.formGroup} style={{ marginBottom: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px', gap: '8px' }}>
+                  <label className={styles.label} style={{ margin: 0 }}>Scheduled Date *</label>
+                  <span style={{ fontSize: '0.72rem', color: formData.scheduledDate ? 'var(--accent-emerald, #059669)' : 'var(--accent-rose, #DC2626)', fontWeight: 600 }}>
+                    {formData.scheduledDate ? `● ${formData.scheduledDate}` : '● Required'}
+                  </span>
+                </div>
+                <div className={styles.inputWithIcon}>
+                  <Calendar size={15} className={styles.fieldIcon} />
+                  <input
+                    type="date"
+                    required
+                    disabled={!isSchedulable}
+                    value={formData.scheduledDate}
+                    onChange={(e) => setFormData({ ...formData, scheduledDate: e.target.value })}
+                    className={styles.textInput}
+                    placeholder="Select calendar date"
+                  />
+                </div>
               </div>
             </div>
 

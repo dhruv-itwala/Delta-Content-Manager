@@ -24,6 +24,7 @@ import InstagramIcon from '../../../components/common/InstagramIcon';
 import { usePlannerStore } from '../../../store/usePlannerStore';
 import InstagramFeedCard from './InstagramFeedCard';
 import InstagramPostModal from './InstagramPostModal';
+import { InstagramGridSkeleton, InlineLoader } from '../../../components/common/Skeletons';
 import api from '../../../services/api';
 import toast from 'react-hot-toast';
 import styles from './InstagramGrid.module.css';
@@ -149,6 +150,9 @@ export default function InstagramFeed({ feedContainerRef }) {
           <div className={styles.iconTitle}>
             <InstagramIcon size={18} className={styles.igIcon} />
             <h2 className={styles.panelTitle}>Instagram Feed</h2>
+            {isLoadingMonthData && feedItems.length > 0 && (
+              <InlineLoader label="" size={13} />
+            )}
           </div>
           <button
                 className={styles.syncStatsBtn}
@@ -270,7 +274,9 @@ export default function InstagramFeed({ feedContainerRef }) {
 
           {/* 3-Column Instagram Grid */}
           <div className={styles.gridWrapper}>
-            {feedItems.length === 0 ? (
+            {isLoadingMonthData && feedItems.length === 0 ? (
+              <InstagramGridSkeleton count={9} />
+            ) : feedItems.length === 0 ? (
               <div className={styles.emptyGridState}>
                 <p>No deliverables scheduled yet.</p>
                 <span>Drag items from the Deliverables tray onto calendar dates or click "New Post" above!</span>

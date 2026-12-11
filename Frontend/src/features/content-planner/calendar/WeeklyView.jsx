@@ -10,6 +10,7 @@ import { Clock, Plus, Film, Copy, Image, MoreHorizontal, CheckCircle2 } from 'lu
 import { usePlannerStore } from '../../../store/usePlannerStore';
 import { resolveMediaInfo } from '../../../utils/mediaResolver';
 import CalendarPostCard from './CalendarPostCard';
+import { SkeletonBlock } from '../../../components/common/Skeletons';
 import styles from './Calendar.module.css';
 
 function WeeklyMedia({ item }) {
@@ -62,6 +63,7 @@ function WeeklyMedia({ item }) {
 export default function WeeklyView({
   currentDate,
   scheduledItems,
+  isLoading = false,
   onPostClick,
   onUnschedule,
   onQuickAdd,
@@ -109,7 +111,12 @@ export default function WeeklyView({
               </div>
 
               <div className={styles.weekColContent}>
-                {dayItems.length === 0 ? (
+                {isLoading && scheduledItems.length === 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <SkeletonBlock height={120} radius={10} />
+                    <SkeletonBlock height={90} radius={10} />
+                  </div>
+                ) : dayItems.length === 0 ? (
                   <div className={styles.weekEmptySlot}>
                     <span>No posts scheduled</span>
                   </div>

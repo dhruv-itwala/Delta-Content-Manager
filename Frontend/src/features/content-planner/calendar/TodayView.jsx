@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { Clock, Calendar as CalendarIcon, CheckCircle2, AlertCircle, Plus, Sparkles, Film, Copy, Image } from 'lucide-react';
 import { resolveMediaInfo } from '../../../utils/mediaResolver';
+import { SkeletonBlock } from '../../../components/common/Skeletons';
 import styles from './Calendar.module.css';
 
 function TodayMedia({ item }) {
@@ -47,6 +48,7 @@ function TodayMedia({ item }) {
 export default function TodayView({
   currentDate,
   scheduledItems,
+  isLoading = false,
   onPostClick,
   onQuickAdd,
 }) {
@@ -72,7 +74,12 @@ export default function TodayView({
 
       <div className={styles.todayTimeline}>
         <h3 className={styles.timelineTitle}>Publishing Timeline</h3>
-        {todayItems.length === 0 ? (
+        {isLoading && scheduledItems.length === 0 ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <SkeletonBlock height={96} radius={12} />
+            <SkeletonBlock height={96} radius={12} />
+          </div>
+        ) : todayItems.length === 0 ? (
           <div className={styles.todayEmpty}>
             <CalendarIcon size={32} className={styles.emptyIcon} />
             <p>No content scheduled for today yet.</p>

@@ -12,7 +12,6 @@ import {
   Check,
   LogOut,
   LayoutDashboard,
-  UploadCloud,
 } from 'lucide-react';
 import DeltaLogo from '../../components/common/DeltaLogo';
 import { usePlannerStore } from '../../store/usePlannerStore';
@@ -244,17 +243,6 @@ export default function Sidebar() {
           <LayoutDashboard size={18} className={styles.navIcon} />
           {!isSidebarCollapsed && <span>Dashboard</span>}
         </button>
-
-        {isOwner && isOwner() && (
-          <button
-            className={`${styles.navItem} ${isRouteActive('/upload') ? styles.activeNavItem : ''}`}
-            onClick={() => navigate(activeBrand ? `/${brandSlug}/upload` : '/upload')}
-            title="One-Click Quick Upload"
-          >
-            <UploadCloud size={18} className={styles.navIcon} />
-            {!isSidebarCollapsed && <span>Quick Upload</span>}
-          </button>
-        )}
       </nav>
 
       {/* User Session Footer */}
