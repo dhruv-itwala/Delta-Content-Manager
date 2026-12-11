@@ -36,6 +36,10 @@ export const createContentSchema = z.object({
   month: z.any().optional(),
   year: z.any().optional(),
   suggestedDate: z.string().optional().or(z.literal('')),
+  platforms: z
+    .array(z.enum(['linkedin', 'instagram', 'facebook', 'youtube']))
+    .min(1, 'Select at least one platform')
+    .optional(),
   media: z
     .array(
       z.object({

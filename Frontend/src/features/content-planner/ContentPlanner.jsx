@@ -82,14 +82,6 @@ export default function ContentPlanner() {
   const [isExportOpen, setIsExportOpen] = useState(false);
   const feedContainerRef = useRef(null);
 
-  if (!brand) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg-main, #181A18)', color: 'var(--text-secondary, #9DA39A)' }}>
-        Loading workspace...
-      </div>
-    );
-  }
-
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -98,6 +90,14 @@ export default function ContentPlanner() {
     }),
     useSensor(KeyboardSensor)
   );
+
+  if (!brand) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg-main, #181A18)', color: 'var(--text-secondary, #9DA39A)' }}>
+        Loading workspace...
+      </div>
+    );
+  }
 
   const handleGlobalDragEnd = (event) => {
     const { active, over } = event;

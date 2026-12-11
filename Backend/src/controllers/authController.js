@@ -131,17 +131,20 @@ export const googleLogin = async (req, res) => {
       ipAddress: req.ip || '',
     });
 
+    const isProd = process.env.NODE_ENV === 'production';
+    const cookieSameSite = isProd ? 'none' : 'lax';
+
     res.cookie('token', jwtToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: isProd,
+      sameSite: cookieSameSite,
       maxAge: 15 * 60 * 1000,
     });
 
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: isProd,
+      sameSite: cookieSameSite,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -150,6 +153,7 @@ export const googleLogin = async (req, res) => {
       status: user.status,
       isBrandViewer: user.status !== 'approved' && isBrandViewer,
       token: jwtToken,
+      refreshToken,
       user: {
         id: user._id,
         name: user.name,
@@ -188,23 +192,27 @@ export const refreshAuthToken = async (req, res) => {
       return res.status(401).json({ success: false, message: 'User not found.' });
     }
 
+    const isProd = process.env.NODE_ENV === 'production';
+    const cookieSameSite = isProd ? 'none' : 'lax';
+
     res.cookie('token', accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: isProd,
+      sameSite: cookieSameSite,
       maxAge: 15 * 60 * 1000,
     });
 
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: isProd,
+      sameSite: cookieSameSite,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     return res.status(200).json({
       success: true,
       token: accessToken,
+      refreshToken,
       user: {
         id: user._id,
         name: user.name,

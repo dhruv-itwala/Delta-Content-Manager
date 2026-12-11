@@ -50,6 +50,10 @@ export const createDeliverable = async (req, res) => {
     const targetBrandId = req.brandId || brandId;
     const agencyRef = req.user?.agencyId || req.agency?._id;
 
+    if ((!data.source || data.source === 'manual') && !data.suggestedDate) {
+      return res.status(400).json({ message: 'Scheduled date is required when uploading content.' });
+    }
+
     const item = await contentService.createDeliverable({
       organizationId: organizationId || agencyRef,
       agencyId: agencyRef,

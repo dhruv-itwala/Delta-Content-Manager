@@ -83,7 +83,8 @@ export const contentService = {
       hashtags: data.hashtags || [],
       status: data.status || 'unassigned',
       suggestedDate: data.suggestedDate || null,
-      platform: 'instagram',
+      platform: Array.isArray(data.platforms) && data.platforms[0] ? data.platforms[0] : 'instagram',
+      platforms: Array.isArray(data.platforms) && data.platforms.length > 0 ? data.platforms : ['instagram'],
       source: data.source || 'manual',
       sourceSheetId: isGoogleSheets ? sourceSheetId : null,
       sourceRowId: isGoogleSheets ? sourceRowId : null,
@@ -182,7 +183,7 @@ export const contentService = {
 
   async updateDeliverable(contentItemId, updates, userId) {
     const patch = { ...updates };
-    const trackableFields = ['title', 'caption', 'hashtags', 'media', 'suggestedDate', 'contentType'];
+    const trackableFields = ['title', 'caption', 'hashtags', 'media', 'suggestedDate', 'contentType', 'platforms'];
     const dirtyDetected = [];
 
     for (const f of trackableFields) {

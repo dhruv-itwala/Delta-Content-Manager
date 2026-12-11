@@ -70,15 +70,20 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
+        const storedRefreshToken = localStorage.getItem('delta_user_refresh_token');
         const refreshRes = await axios.post(
           `${API_BASE_URL}/auth/refresh`,
-          {},
+          storedRefreshToken ? { refreshToken: storedRefreshToken } : {},
           { withCredentials: true }
         );
 
         const newToken = refreshRes.data?.token;
+        const newRefreshToken = refreshRes.data?.refreshToken;
         if (newToken) {
           localStorage.setItem('delta_user_token', newToken);
+          if (newRefreshToken) {
+            localStorage.setItem('delta_user_refresh_token', newRefreshToken);
+          }
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           processQueue(null, newToken);
           return apiClient(originalRequest);
@@ -86,6 +91,7 @@ apiClient.interceptors.response.use(
       } catch (refreshErr) {
         processQueue(refreshErr, null);
         localStorage.removeItem('delta_user_token');
+        localStorage.removeItem('delta_user_refresh_token');
         return Promise.reject(refreshErr);
       } finally {
         isRefreshing = false;

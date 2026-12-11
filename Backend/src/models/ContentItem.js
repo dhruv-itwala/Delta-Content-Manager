@@ -67,8 +67,13 @@ const contentItemSchema = new mongoose.Schema(
     },
     platform: {
       type: String,
-      enum: ['instagram'],
+      enum: ['instagram', 'linkedin', 'facebook', 'youtube'],
       default: 'instagram',
+    },
+    platforms: {
+      type: [String],
+      enum: ['linkedin', 'instagram', 'facebook', 'youtube'],
+      default: ['instagram'],
     },
     // Phase 4: Google Sheets Synchronization Identity Fields
     source: {

@@ -36,6 +36,9 @@ export default function AgencyLoginScreen() {
 
       if (data?.success && data?.token) {
         localStorage.setItem('delta_user_token', data.token);
+        if (data.refreshToken) {
+          localStorage.setItem('delta_user_refresh_token', data.refreshToken);
+        }
         setCurrentUser(data.user);
         if (fetchBrands) fetchBrands();
         toast.success(`Welcome, ${data.user.name}!`);
@@ -105,6 +108,9 @@ export default function AgencyLoginScreen() {
             }
             if (data?.success && data?.token) {
               localStorage.setItem('delta_user_token', data.token);
+              if (data.refreshToken) {
+                localStorage.setItem('delta_user_refresh_token', data.refreshToken);
+              }
               setCurrentUser(data.user);
               if (fetchBrands) fetchBrands();
               toast.success(`Welcome, ${data.user.name}!`);
@@ -143,7 +149,6 @@ export default function AgencyLoginScreen() {
               border: '1px solid rgba(255,255,255,0.1)',
               borderRadius: 10,
               padding: '14px 16px',
-              marginBottom: 20,
               display: 'flex',
               alignItems: 'center',
               gap: 12,
@@ -163,11 +168,7 @@ export default function AgencyLoginScreen() {
             </div>
           </div>
 
-          <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary, #c2c6bf)', textAlign: 'center', marginBottom: 20, lineHeight: 1.5 }}>
-            Once the administrator approves your account from the Admin Portal, click <strong>Continue with Google</strong> again to enter your workspace.
-          </p>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column'}}>
             <button
               type="button"
               className={styles.submitBtn}
@@ -182,19 +183,8 @@ export default function AgencyLoginScreen() {
             <button
               type="button"
               onClick={logoutUser}
-              style={{
-                background: 'transparent',
-                border: '1px solid rgba(255,255,255,0.12)',
-                borderRadius: 10,
-                padding: '10px 14px',
-                color: 'var(--text-secondary, #c2c6bf)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                fontSize: '0.85rem',
-              }}
+              className={styles.submitBtn}
+              style={{backgroundColor:"transparent",boxShadow:"none"}}
             >
               <LogOut size={15} />
               <span>Use a Different Google Account</span>
@@ -250,8 +240,7 @@ export default function AgencyLoginScreen() {
 
         <div
           style={{
-            marginTop: 22,
-            paddingTop: 16,
+            margin: 22,
             borderTop: '1px solid rgba(255,255,255,0.08)',
             display: 'flex',
             alignItems: 'center',
@@ -262,7 +251,7 @@ export default function AgencyLoginScreen() {
           }}
         >
           <ShieldCheck size={14} />
-          <span>New accounts require Admin approval. <br /> Brand viewers sign in with their Brand Email.</span>
+          <span>New accounts require Admin approval.</span>
         </div>
       </div>
     </div>

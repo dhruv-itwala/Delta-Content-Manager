@@ -20,6 +20,7 @@ export const usePlannerStore = create(
         } catch {}
         try {
           localStorage.removeItem('delta_user_token');
+          localStorage.removeItem('delta_user_refresh_token');
         } catch {}
         set({
           currentUser: null,
