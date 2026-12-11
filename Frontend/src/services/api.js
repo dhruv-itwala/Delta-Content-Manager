@@ -149,8 +149,9 @@ const api = {
     parseDriveUrl: (url) => apiClient.post('/google/drive/parse-url', { url }),
   },
 
-  // Public Instagram Profile Scraper
+  // Public Instagram Profile Scraper & Live Sync
   instagram: {
+    syncPublic: (brandId) => apiClient.post(`/instagram/sync-public/${brandId}`),
     scrapeProfile: (urlOrHandle) => apiClient.post('/instagram/scrape-profile', { url: urlOrHandle }),
   },
 

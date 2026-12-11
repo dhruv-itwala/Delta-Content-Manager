@@ -213,9 +213,9 @@ export default function AgencyLoginScreen() {
             <DeltaLogo size={48} />
           </div>
           <h2 className={styles.appName}>Delta Content Manager</h2>
-          <p className={styles.appSubtitle}>
+          {/* <p className={styles.appSubtitle}>
             Sign in with your Google account to manage your brands, content calendar, and Instagram grid preview.
-          </p>
+          </p> */}
         </div>
 
         {errorMsg && (
@@ -262,7 +262,7 @@ export default function AgencyLoginScreen() {
           }}
         >
           <ShieldCheck size={14} />
-          <span>New accounts require Admin approval. Brand viewers sign in with their Brand Email.</span>
+          <span>New accounts require Admin approval. <br /> Brand viewers sign in with their Brand Email.</span>
         </div>
       </div>
     </div>

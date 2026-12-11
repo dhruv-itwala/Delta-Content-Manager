@@ -200,8 +200,8 @@ router.post('/scrape-profile', optionalAuthenticate, async (req, res) => {
 router.post(
   '/sync-public/:brandId',
   authenticate,
-  requireCapability(TENANT_CAPABILITIES.EDIT_BRAND_SETTINGS),
   requireBrandWorkspace,
+  requireCapability(TENANT_CAPABILITIES.EDIT_BRAND_SETTINGS),
   async (req, res) => {
   try {
     const { brandId } = req.params;

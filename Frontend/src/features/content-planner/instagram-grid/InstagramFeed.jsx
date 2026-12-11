@@ -89,7 +89,7 @@ export default function InstagramFeed({ feedContainerRef }) {
       }
     } catch (err) {
       if (!isAuto) {
-        toast.error('Failed to sync live stats from Instagram.', { id: toastId });
+        toast.error(err.response?.data?.message || 'Failed to sync live stats from Instagram.', { id: toastId });
       }
     } finally {
       setIsSyncingStats(false);
