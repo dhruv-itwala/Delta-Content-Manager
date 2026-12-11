@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import {
-  ShieldAlert,
   Users,
   Check,
   X,
@@ -15,6 +14,7 @@ import {
   CheckCircle2,
   Ban,
 } from 'lucide-react';
+import DeltaLogo from './components/DeltaLogo';
 import { api } from './services/api';
 import styles from './App.module.css';
 
@@ -145,9 +145,7 @@ export default function App() {
         <Toaster position="top-right" toastOptions={toastOptions} />
         <div className={styles.loginCard}>
           <div className={styles.loginHeader}>
-            <div className={styles.shieldIcon}>
-              <ShieldAlert size={20} />
-            </div>
+            <DeltaLogo size={42} />
             <div>
               <h1 className={styles.loginTitle}>Delta Admin Portal</h1>
               <p className={styles.loginSubtitle}>User Access & Approval Management</p>
@@ -218,9 +216,7 @@ export default function App() {
 
       <header className={styles.navbar}>
         <div className={styles.brandGroup}>
-          <div className={styles.shieldIcon}>
-            <ShieldAlert size={18} />
-          </div>
+          <DeltaLogo size={36} />
           <span className={styles.brandTitle}>Delta Content Manager</span>
           <span className={styles.brandTag}>Admin</span>
         </div>
@@ -379,7 +375,7 @@ export default function App() {
                     </td>
                     <td>{user.brandsCount ?? 0}</td>
                     <td className={styles.userEmail}>
-                      {user.requestedAt ? new Date(user.requestedAt).toLocaleDateString() : '—'}
+                      {user.requestedAt ? new Date(user.requestedAt).toLocaleDateString() : '-'}
                     </td>
                     <td>
                       <div className={styles.actionsCell}>

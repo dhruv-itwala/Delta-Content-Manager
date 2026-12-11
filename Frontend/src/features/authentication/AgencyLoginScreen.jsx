@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { AlertCircle, Clock, Sparkles, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Clock, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import DeltaLogo from '../../components/common/DeltaLogo';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import { api } from '../../services/api';
 import styles from './AgencyLoginScreen.module.css';
@@ -208,8 +209,8 @@ export default function AgencyLoginScreen() {
     <div className={styles.loginContainer}>
       <div className={styles.loginCard}>
         <div className={styles.cardHeader}>
-          <div className={styles.brandBadge}>
-            <Sparkles size={24} />
+          <div style={{ marginBottom: 14 }}>
+            <DeltaLogo size={48} />
           </div>
           <h2 className={styles.appName}>Delta Content Manager</h2>
           <p className={styles.appSubtitle}>

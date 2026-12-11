@@ -10,12 +10,10 @@ import {
   ChevronRight,
   Plus,
   Check,
-  Sparkles,
-  LogIn,
   LogOut,
-  Building2,
   LayoutDashboard,
 } from 'lucide-react';
+import DeltaLogo from '../../components/common/DeltaLogo';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import styles from './Sidebar.module.css';
 
@@ -97,9 +95,7 @@ export default function Sidebar() {
       {/* App & Agency Branding */}
       <div className={styles.brandHeader}>
         {!isSidebarCollapsed && (
-          <div className={styles.logoBadge}>
-            <Sparkles size={20} className={styles.logoIcon} />
-          </div>
+          <DeltaLogo size={36} />
         )}
         {!isSidebarCollapsed && (
           <div className={styles.appTitle}>
