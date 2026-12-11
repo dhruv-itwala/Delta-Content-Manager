@@ -152,6 +152,7 @@ export default function AgencyLoginScreen() {
               <img
                 src={pendingUser.avatar}
                 alt={pendingUser.name}
+                referrerPolicy="no-referrer"
                 style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover' }}
               />
             ) : null}

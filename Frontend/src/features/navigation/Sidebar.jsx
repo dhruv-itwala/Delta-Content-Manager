@@ -45,8 +45,13 @@ export default function Sidebar() {
   const roleDisplay = roleLabels[userRole] || 'Viewer';
 
   const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
   const dropdownRef = useRef(null);
   const activeBrand = getActiveBrand();
+
+  useEffect(() => {
+    setAvatarLoadError(false);
+  }, [currentUser?.avatar]);
 
   const workspaceDisplayName = currentUser?.name || 'Delta Studio';
 
@@ -247,10 +252,12 @@ export default function Sidebar() {
       {/* User Session Footer */}
       <div className={styles.sidebarFooter}>
         <div className={styles.userProfileCard}>
-          {currentUser?.avatar ? (
+          {currentUser?.avatar && !avatarLoadError ? (
             <img
               src={currentUser.avatar}
-              alt={currentUser.name}
+              alt={currentUser.name || 'User'}
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarLoadError(true)}
               className={styles.userAvatar}
               style={{ objectFit: 'cover' }}
             />

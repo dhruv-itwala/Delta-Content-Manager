@@ -357,7 +357,12 @@ export default function App() {
                     <td>
                       <div className={styles.userCell}>
                         {user.avatar ? (
-                          <img src={user.avatar} alt={user.name} className={styles.avatarImg} />
+                          <img
+                            src={user.avatar}
+                            alt={user.name}
+                            referrerPolicy="no-referrer"
+                            className={styles.avatarImg}
+                          />
                         ) : (
                           <div className={styles.avatarFallback}>
                             {(user.name || user.email || '?')[0].toUpperCase()}
