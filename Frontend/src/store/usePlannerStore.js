@@ -1,13 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { api } from '../services/api';
-import {
-  initialOrganizations,
-  initialBrands,
-  initialPlans,
-  initialContentItems,
-  initialAssignments,
-} from '../data/mockData';
 
 export const usePlannerStore = create(
   persist(
@@ -16,51 +9,51 @@ export const usePlannerStore = create(
       activeModule: 'planner', // 'planner' | 'library' | 'instagram' | 'team' | 'settings' | 'admin'
       setActiveModule: (module) => set({ activeModule: module }),
 
-      // Agency Context & Auth
-      currentAgency: null,
-      setAgency: (agency) => set({ currentAgency: agency }),
-      logoutAgency: () => {
+      // User Authentication (Google Login + Admin Approval)
+      currentUser: null,
+      pendingUser: null,
+      setCurrentUser: (user) => set({ currentUser: user, pendingUser: null }),
+      setPendingUser: (user) => set({ pendingUser: user, currentUser: null }),
+      logoutUser: async () => {
         try {
-          localStorage.removeItem('agency_token');
-        } catch (e) {}
+          await api.auth.logout();
+        } catch {}
+        try {
+          localStorage.removeItem('delta_user_token');
+        } catch {}
         set({
-          currentAgency: null,
           currentUser: null,
+          pendingUser: null,
           activeBrandId: null,
           activePlanId: null,
           brands: [],
-          teamMembers: [],
+          plans: [],
+          contentItems: [],
+          assignments: [],
+          hasFetchedBrands: false,
         });
       },
 
-      // Super Admin Context
-      adminUser: null,
-      setAdminUser: (admin) => set({ adminUser: admin }),
-      logoutAdmin: () => set({ adminUser: null }),
-
-      // User Authentication
-      currentUser: null,
-      setCurrentUser: (user) => set({ currentUser: user }),
-      logoutUser: () => set({ currentUser: null }),
-
-      // Granular Role & Permission Helpers
+      // Role & Brand Viewer Permission Helpers
       getUserRole: () => {
-        const user = get().currentUser;
-        if (!user) return 'designer';
-        if (user.isOwner || user.role === 'Agency Owner' || user.role === 'owner') return 'owner';
-        const r = (user.role || '').toLowerCase();
-        if (r.includes('manage') || r === 'admin') return 'manager';
-        if (r.includes('design')) return 'designer';
-        return r || 'designer';
+        const state = get();
+        const user = state.currentUser;
+        if (!user) return 'brand_viewer';
+        const activeBrand = state.brands?.find(
+          (b) => b.id === state.activeBrandId || b._id === state.activeBrandId
+        );
+        if (activeBrand && activeBrand.isOwner === false) return 'brand_viewer';
+        if (user.status === 'approved') return 'owner';
+        return 'brand_viewer';
       },
       isOwner: () => get().getUserRole() === 'owner',
-      canManageTeam: () => get().getUserRole() === 'owner',
-      canEditBrandSettings: () => ['owner', 'manager'].includes(get().getUserRole()),
+      canManageTeam: () => false,
+      canEditBrandSettings: () => get().getUserRole() === 'owner',
       canDeleteBrand: () => get().getUserRole() === 'owner',
-      canSchedule: () => ['owner', 'manager'].includes(get().getUserRole()),
-      canCreateContent: () => ['owner', 'manager', 'designer'].includes(get().getUserRole()),
-      canDeleteContent: () => ['owner', 'manager'].includes(get().getUserRole()),
-      isReadOnly: () => false,
+      canSchedule: () => get().getUserRole() === 'owner',
+      canCreateContent: () => get().currentUser?.status === 'approved' && get().getUserRole() === 'owner',
+      canDeleteContent: () => get().getUserRole() === 'owner',
+      isReadOnly: () => get().getUserRole() !== 'owner',
 
       // Full Data Reset
       clearAllData: () => {
@@ -784,11 +777,6 @@ export const usePlannerStore = create(
           activePlanId: planId,
         }));
 
-        // Auto-sync immediately when a Google Sheet is added
-        if (newBrand.googleSheetLink) {
-          setTimeout(() => get().autoSyncBrandSheet(createdBrandId), 100);
-        }
-
         return newBrand;
       },
 
@@ -802,11 +790,6 @@ export const usePlannerStore = create(
             b.id === brandId || b._id === brandId ? { ...b, ...updates } : b
           ),
         }));
-
-        // If sheet link was updated, auto-sync immediately
-        if (updates.googleSheetLink !== undefined) {
-          setTimeout(() => get().autoSyncBrandSheet(brandId), 100);
-        }
       },
 
       deleteBrand: async (brandId) => {
@@ -973,12 +956,6 @@ export const usePlannerStore = create(
 
         const d = state.currentDate || new Date();
         get().fetchMonthData(brandId, d.getMonth(), d.getFullYear());
-
-        // Auto-sync on brand switch if brand has attached Google Sheet
-        const brand = state.brands.find((b) => b.id === brandId);
-        if (brand?.googleSheetLink) {
-          setTimeout(() => get().autoSyncBrandSheet(brandId, { month: d.getMonth(), year: d.getFullYear() }), 100);
-        }
       },
 
       setActivePlanId: (planId) => set({ activePlanId: planId }),
@@ -989,17 +966,6 @@ export const usePlannerStore = create(
         const state = get();
         if (state.activeBrandId) {
           get().fetchMonthData(state.activeBrandId, date.getMonth(), date.getFullYear());
-          const brand = state.getActiveBrand();
-          if (brand?.googleSheetLink) {
-            setTimeout(
-              () =>
-                get().autoSyncBrandSheet(brand.id, {
-                  month: date.getMonth(),
-                  year: date.getFullYear(),
-                }),
-              150
-            );
-          }
         }
       },
       toggleSidebar: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
@@ -1408,12 +1374,10 @@ export const usePlannerStore = create(
       },
     }),
     {
-      name: 'delta_content_manager_store_v5',
+      name: 'delta_content_manager_store_v6',
       partialize: (state) => ({
-        currentAgency: state.currentAgency,
-        adminUser: state.adminUser,
         currentUser: state.currentUser,
-        brands: state.brands,
+        pendingUser: state.pendingUser,
         activeBrandId: state.activeBrandId,
       }),
     }

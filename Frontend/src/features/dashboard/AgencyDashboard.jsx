@@ -23,7 +23,7 @@ export default function AgencyDashboard() {
     brands,
     contentItems,
     assignments,
-    currentAgency,
+    currentUser,
     setActiveBrandId,
     deleteBrand,
     isOwner,
@@ -37,7 +37,7 @@ export default function AgencyDashboard() {
     navigate(`/${slug}/content-planner`);
   };
 
-  const agencyDisplayName = currentAgency?.agencyName || 'Agency Dashboard';
+  const workspaceDisplayName = currentUser?.name ? `${currentUser.name}'s Brands` : 'My Brands';
 
   return (
     <div className={styles.dashboardContainer}>
@@ -46,11 +46,11 @@ export default function AgencyDashboard() {
         <div>
           <div className={styles.agencyBadge}>
             <Building2 size={13} />
-            <span>Agency Management</span>
+            <span>Brand Workspace</span>
           </div>
-          <h1 className={styles.title}>{agencyDisplayName}</h1>
+          <h1 className={styles.title}>{workspaceDisplayName}</h1>
           <p className={styles.subtitle}>
-            Overview of all client brands, scheduled deliverables, and real-time spreadsheet integrations.
+            Overview of your brands, scheduled posts, and Instagram grid previews.
           </p>
         </div>
 
@@ -159,15 +159,15 @@ export default function AgencyDashboard() {
 
                   <div className={styles.cardFooter}>
                     <div className={styles.syncStatusTag}>
-                      {brand.googleSheetLink ? (
+                      {brand.brandEmail ? (
                         <>
                           <CheckCircle2 size={12} className={styles.greenIcon} />
-                          <span>Sheet Connected</span>
+                          <span>{brand.brandEmail}</span>
                         </>
                       ) : (
                         <>
                           <Clock size={12} className={styles.mutedIcon} />
-                          <span>No Sheet</span>
+                          <span>{brand.isOwner === false ? 'View Only' : 'No Brand Email'}</span>
                         </>
                       )}
                     </div>

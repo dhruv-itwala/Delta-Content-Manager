@@ -463,7 +463,7 @@
 
 .feedCard:hover .reelPlayCircle {
   transform: scale(1.12);
-  background: rgba(182, 107, 69, 0.85); /* Terracotta highlight */
+  background: rgba(79, 70, 229, 0.85); /* Terracotta highlight */
 }
 
 .reelFeedFallback {
@@ -476,20 +476,20 @@
   justify-content: center;
   padding: 10px 8px;
   text-align: center;
-  border: 1px solid rgba(182, 107, 69, 0.2);
+  border: 1px solid rgba(79, 70, 229, 0.2);
 }
 
 .reelFallbackIconRing {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgba(182, 107, 69, 0.15);
+  background: rgba(79, 70, 229, 0.15);
   border: 1.5px solid var(--accent-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 6px;
-  box-shadow: 0 0 14px rgba(182, 107, 69, 0.3);
+  box-shadow: 0 0 14px rgba(79, 70, 229, 0.3);
 }
 
 .reelFallbackBadge {
@@ -530,20 +530,20 @@
   justify-content: center;
   padding: 10px 8px;
   text-align: center;
-  border: 1px solid rgba(100, 117, 104, 0.25);
+  border: 1px solid rgba(5, 150, 105, 0.25);
 }
 
 .carouselStackedCard {
   width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
-  background: rgba(100, 117, 104, 0.2);
+  background: rgba(5, 150, 105, 0.2);
   border: 1.5px solid var(--accent-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 6px;
-  box-shadow: 2px 2px 0px rgba(100, 117, 104, 0.4);
+  box-shadow: 2px 2px 0px rgba(5, 150, 105, 0.4);
 }
 
 .carouselFallbackIcon {

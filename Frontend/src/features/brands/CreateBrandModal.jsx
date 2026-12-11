@@ -45,12 +45,11 @@ export default function CreateBrandModal({ isOpen, onClose }) {
   const [formData, setFormData] = useState({
     name: '',
     handle: '',
+    brandEmail: '',
     tagline: '',
     bio: '',
     avatar: '',
-    googleSheetLink: '',
-    googleServiceAccountJson: '',
-    googleServiceAccountEmail: '',
+    googleDriveLink: '',
   });
 
   if (!isOpen) return null;
@@ -187,14 +186,11 @@ export default function CreateBrandModal({ isOpen, onClose }) {
     createBrand({
       name: formData.name.trim(),
       handle: formattedHandle,
+      brandEmail: formData.brandEmail.trim().toLowerCase(),
       tagline: formData.tagline.trim(),
       bio: formData.bio.trim(),
       avatar: formData.avatar.trim(),
-      googleDriveLink: '',
-      googleSheetLink: formData.googleSheetLink.trim(),
-      googleApiKey: '',
-      googleServiceAccountJson: formData.googleServiceAccountJson.trim(),
-      googleServiceAccountEmail: formData.googleServiceAccountEmail.trim(),
+      googleDriveLink: formData.googleDriveLink.trim(),
     });
 
     toast.success(`Brand workspace "${formData.name.trim()}" created successfully!`);
@@ -469,72 +465,38 @@ export default function CreateBrandModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              {/* Google Sheet Link */}
+              {/* Brand Viewer Email */}
               <div className={styles.formGroup}>
                 <label className={styles.label}>
-                  <FileSpreadsheet size={13} className={styles.labelIcon} />
-                  <span>Google Sheet Link (Content Planning Spreadsheet) *</span>
+                  <ShieldCheck size={13} className={styles.labelIcon} />
+                  <span>Brand Viewer Email ID (Optional)</span>
                 </label>
                 <input
-                  type="url"
-                  placeholder="https://docs.google.com/spreadsheets/d/.../edit"
-                  value={formData.googleSheetLink}
-                  onChange={(e) => setFormData({ ...formData, googleSheetLink: e.target.value })}
+                  type="email"
+                  placeholder="client@brand.com"
+                  value={formData.brandEmail}
+                  onChange={(e) => setFormData({ ...formData, brandEmail: e.target.value })}
                   className={styles.input}
                   autoFocus
                 />
                 <span className={styles.hint}>
-                  Paste your Google Sheet link. Deliverables and monthly schedule tabs will automatically sync.
+                  Anyone signing in with Google using this email can view this brand&apos;s calendar and Instagram grid.
                 </span>
               </div>
 
-              {/* Google Service Account JSON Key */}
+              {/* Google Drive Folder Link */}
               <div className={styles.formGroup}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <label className={styles.label}>
-                    <ShieldCheck size={13} className={styles.labelIcon} />
-                    <span>Service Account JSON File (2-Way Real-Time Sync)</span>
-                  </label>
-                  <label style={{ fontSize: '0.74rem', color: 'var(--accent-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
-                    <Upload size={12} />
-                    <span>Upload .json</span>
-                    <input
-                      type="file"
-                      accept=".json"
-                      onChange={handleServiceAccountUpload}
-                      style={{ display: 'none' }}
-                    />
-                  </label>
-                </div>
-                <textarea
-                  rows={4}
-                  placeholder="Upload your service account .json file or paste its contents here..."
-                  value={formData.googleServiceAccountJson}
-                  onChange={(e) => handleServiceAccountChange(e.target.value)}
-                  className={styles.textarea}
-                  style={{ fontFamily: 'monospace', fontSize: '0.78rem' }}
+                <label className={styles.label}>
+                  <FileSpreadsheet size={13} className={styles.labelIcon} />
+                  <span>Brand Google Drive Folder Link (Optional)</span>
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  value={formData.googleDriveLink}
+                  onChange={(e) => setFormData({ ...formData, googleDriveLink: e.target.value })}
+                  className={styles.input}
                 />
-                {formData.googleServiceAccountEmail ? (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(100, 117, 104, 0.15)', borderRadius: '8px', border: '1px solid rgba(100, 117, 104, 0.3)', marginTop: '6px' }}>
-                    <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                      Share your Google Sheet with: <strong style={{ color: 'var(--text-primary)' }}>{formData.googleServiceAccountEmail}</strong> (Editor)
-                    </span>
-                    <button
-                      type="button"
-                      style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', fontSize: '0.74rem', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}
-                      onClick={() => {
-                        navigator.clipboard.writeText(formData.googleServiceAccountEmail);
-                        toast.success('Service account email copied!');
-                      }}
-                    >
-                      <Copy size={12} /> Copy Email
-                    </button>
-                  </div>
-                ) : (
-                  <span className={styles.hint}>
-                    Upload your Google Service Account key file to auto-detect its email and enable secure sheet reading & writing.
-                  </span>
-                )}
               </div>
 
               {/* Step 2 Footer */}

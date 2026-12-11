@@ -1,80 +1,207 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { Mail, Lock, Eye, EyeOff, AlertCircle, Check, Sparkles, ArrowRight } from 'lucide-react';
+import { AlertCircle, Clock, Sparkles, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import { api } from '../../services/api';
 import styles from './AgencyLoginScreen.module.css';
 
 export default function AgencyLoginScreen() {
-  const { setAgency, setCurrentUser, fetchBrands, fetchTeamMembers } = usePlannerStore();
+  const { pendingUser, setCurrentUser, setPendingUser, logoutUser, fetchBrands } = usePlannerStore();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+  const googleBtnRef = useRef(null);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPassword = password.trim();
-
-    if (!cleanEmail) {
-      const msg = 'Please enter your email address.';
-      setErrorMsg(msg);
-      toast.error(msg);
-      return;
-    }
-
-    if (!cleanPassword) {
-      const msg = 'Please enter your password.';
-      setErrorMsg(msg);
-      toast.error(msg);
+  const handleGoogleCredentialResponse = async (response) => {
+    if (!response?.credential) {
+      setErrorMsg('Google sign-in did not return a credential.');
       return;
     }
 
     setLoading(true);
     setErrorMsg('');
-    setSuccessMsg('');
 
     try {
-      const payload = {
-        email: cleanEmail,
-        password: cleanPassword,
-      };
+      const res = await api.auth.googleLogin({ credential: response.credential });
+      const data = res.data;
 
-      const res = await api.agency.login(payload);
+      if (data?.status === 'pending' && !data?.isBrandViewer) {
+        setPendingUser(data.user);
+        toast('Access request submitted. Waiting for admin approval.', { icon: '⏳' });
+        return;
+      }
 
-      if (res.data?.success) {
-        if (res.data.token) {
-          localStorage.setItem('agency_token', res.data.token);
-        }
-        setAgency(res.data.agency);
-        setCurrentUser(res.data.user);
-
-        // Immediately fetch agency brands and team members
+      if (data?.success && data?.token) {
+        localStorage.setItem('delta_user_token', data.token);
+        setCurrentUser(data.user);
         if (fetchBrands) fetchBrands();
-        if (fetchTeamMembers) fetchTeamMembers();
-
-        const welcomeText = res.data.user?.name
-          ? `Welcome back, ${res.data.user.name}!`
-          : `Welcome back to ${res.data.agency.name}!`;
-        setSuccessMsg(welcomeText);
-        toast.success(welcomeText);
+        toast.success(`Welcome, ${data.user.name}!`);
       }
     } catch (err) {
-      console.warn('Login error:', err);
-      const errMsg =
-        err.response?.data?.message ||
-        'Invalid email or password. Please check your credentials and try again.';
-      setErrorMsg(errMsg);
-      toast.error(errMsg);
+      const msg = err.response?.data?.message || 'Google sign-in failed. Please try again.';
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (pendingUser || !googleClientId) return;
+
+    const initGsi = () => {
+      if (window.google?.accounts?.id && googleBtnRef.current) {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: handleGoogleCredentialResponse,
+        });
+        window.google.accounts.id.renderButton(googleBtnRef.current, {
+          theme: 'filled_black',
+          size: 'large',
+          width: 340,
+          text: 'continue_with',
+          shape: 'rectangular',
+        });
+      }
+    };
+
+    if (window.google?.accounts?.id) {
+      initGsi();
+    } else {
+      const timer = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          clearInterval(timer);
+          initGsi();
+        }
+      }, 250);
+      return () => clearInterval(timer);
+    }
+  }, [pendingUser, googleClientId]);
+
+  const handleFallbackOAuthPopup = () => {
+    if (!googleClientId) {
+      setErrorMsg('Google Client ID (VITE_GOOGLE_CLIENT_ID) is not configured.');
+      toast.error('Google Client ID is not configured.');
+      return;
+    }
+    if (window.google?.accounts?.oauth2) {
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: googleClientId,
+        scope: 'openid email profile',
+        callback: async (tokenResponse) => {
+          if (!tokenResponse?.access_token) return;
+          setLoading(true);
+          setErrorMsg('');
+          try {
+            const res = await api.auth.googleLogin({ accessToken: tokenResponse.access_token });
+            const data = res.data;
+            if (data?.status === 'pending' && !data?.isBrandViewer) {
+              setPendingUser(data.user);
+              toast('Access request submitted. Waiting for admin approval.', { icon: '⏳' });
+              return;
+            }
+            if (data?.success && data?.token) {
+              localStorage.setItem('delta_user_token', data.token);
+              setCurrentUser(data.user);
+              if (fetchBrands) fetchBrands();
+              toast.success(`Welcome, ${data.user.name}!`);
+            }
+          } catch (err) {
+            const msg = err.response?.data?.message || 'Google sign-in failed.';
+            setErrorMsg(msg);
+            toast.error(msg);
+          } finally {
+            setLoading(false);
+          }
+        },
+      });
+      tokenClient.requestAccessToken();
+    }
+  };
+
+  // Pending Approval Screen
+  if (pendingUser) {
+    return (
+      <div className={styles.loginContainer}>
+        <div className={styles.loginCard}>
+          <div className={styles.cardHeader}>
+            <div className={styles.brandBadge} style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24' }}>
+              <Clock size={26} />
+            </div>
+            <h2 className={styles.appName}>Access Request Pending</h2>
+            <p className={styles.appSubtitle}>
+              Your request to access <strong>Delta Content Manager</strong> has been generated and sent to the administrator.
+            </p>
+          </div>
+
+          <div
+            style={{
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: 10,
+              padding: '14px 16px',
+              marginBottom: 20,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
+            {pendingUser.avatar ? (
+              <img
+                src={pendingUser.avatar}
+                alt={pendingUser.name}
+                style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover' }}
+              />
+            ) : null}
+            <div style={{ overflow: 'hidden' }}>
+              <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>{pendingUser.name}</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-tertiary, #9DA39A)' }}>{pendingUser.email}</div>
+            </div>
+          </div>
+
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary, #c2c6bf)', textAlign: 'center', marginBottom: 20, lineHeight: 1.5 }}>
+            Once the administrator approves your account from the Admin Portal, click <strong>Continue with Google</strong> again to enter your workspace.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button
+              type="button"
+              className={styles.submitBtn}
+              onClick={() => {
+                setPendingUser(null);
+              }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+            >
+              <RefreshCw size={16} />
+              <span>Try Signing In Again</span>
+            </button>
+            <button
+              type="button"
+              onClick={logoutUser}
+              style={{
+                background: 'transparent',
+                border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: 10,
+                padding: '10px 14px',
+                color: 'var(--text-secondary, #c2c6bf)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                fontSize: '0.85rem',
+              }}
+            >
+              <LogOut size={15} />
+              <span>Use a Different Google Account</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.loginContainer}>
@@ -85,7 +212,7 @@ export default function AgencyLoginScreen() {
           </div>
           <h2 className={styles.appName}>Delta Content Manager</h2>
           <p className={styles.appSubtitle}>
-            Sign in with your email address and password to access your agency workspace.
+            Sign in with your Google account to manage your brands, content calendar, and Instagram grid preview.
           </p>
         </div>
 
@@ -96,60 +223,45 @@ export default function AgencyLoginScreen() {
           </div>
         )}
 
-        {successMsg && (
-          <div className={styles.successBanner}>
-            <Check size={16} />
-            <span>{successMsg}</span>
-          </div>
-        )}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, marginTop: 12 }}>
+          {googleClientId ? (
+            <>
+              <div ref={googleBtnRef} style={{ minHeight: 44, display: 'flex', justifyContent: 'center' }} />
+              {loading && (
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-tertiary, #9DA39A)' }}>
+                  Verifying Google account...
+                </span>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              className={styles.submitBtn}
+              onClick={handleFallbackOAuthPopup}
+              disabled={loading}
+              style={{ width: '100%' }}
+            >
+              Continue with Google
+            </button>
+          )}
+        </div>
 
-        <form onSubmit={handleSubmit} className={styles.loginForm}>
-          {/* Email Address */}
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Email Address</label>
-            <div className={styles.inputWrapper}>
-              <Mail size={16} className={styles.inputIcon} />
-              <input
-                type="email"
-                placeholder="name@agency.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={styles.textInput}
-                required
-                autoFocus
-              />
-            </div>
-          </div>
-
-          {/* Password */}
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Password</label>
-            <div className={styles.inputWrapper}>
-              <Lock size={16} className={styles.inputIcon} />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Enter password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={styles.textInput}
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className={styles.togglePassBtn}
-                title={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-          </div>
-
-          <button type="submit" disabled={loading} className={styles.submitBtn}>
-            <span>{loading ? 'Signing in...' : 'Sign In'}</span>
-            <ArrowRight size={16} />
-          </button>
-        </form>
+        <div
+          style={{
+            marginTop: 22,
+            paddingTop: 16,
+            borderTop: '1px solid rgba(255,255,255,0.08)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            fontSize: '0.78rem',
+            color: 'var(--text-tertiary, #9DA39A)',
+          }}
+        >
+          <ShieldCheck size={14} />
+          <span>New accounts require Admin approval. Brand viewers sign in with their Brand Email.</span>
+        </div>
       </div>
     </div>
   );

@@ -15,17 +15,13 @@ export const loginSchema = z.object({
 export const createBrandSchema = z.object({
   name: z.string().min(2, 'Brand name is required'),
   handle: z.string().min(2, 'Handle is required'),
+  brandEmail: z.string().email('Valid brand email is required').optional().or(z.literal('')),
   tagline: z.string().optional().or(z.literal('')),
   bio: z.string().optional().or(z.literal('')),
   avatar: z.string().optional().or(z.literal('')),
   coverImage: z.string().optional().or(z.literal('')),
   googleDriveLink: z.string().optional().or(z.literal('')),
-  googleSheetLink: z.string().optional().or(z.literal('')),
-  googleApiKey: z.string().optional().or(z.literal('')),
-  googleServiceAccountJson: z.string().optional().or(z.literal('')),
-  googleServiceAccountEmail: z.string().optional().or(z.literal('')),
   slug: z.string().optional().or(z.literal('')),
-  organizationId: z.any().optional(),
 });
 
 export const createContentSchema = z.object({

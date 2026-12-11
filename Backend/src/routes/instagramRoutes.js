@@ -1,6 +1,8 @@
 import express from 'express';
 import { Brand } from '../models/Brand.js';
 import { authenticate, optionalAuthenticate } from '../middleware/auth.js';
+import { requireBrandWorkspace, requireCapability } from '../middleware/tenantIsolation.js';
+import { TENANT_CAPABILITIES } from '../config/permissions.js';
 
 const router = express.Router();
 
@@ -194,8 +196,13 @@ router.post('/scrape-profile', optionalAuthenticate, async (req, res) => {
   }
 });
 
-// Sync public Instagram profile
-router.post('/sync-public/:brandId', optionalAuthenticate, async (req, res) => {
+// Sync public Instagram profile (Scoped to authorized brand)
+router.post(
+  '/sync-public/:brandId',
+  authenticate,
+  requireCapability(TENANT_CAPABILITIES.EDIT_BRAND_SETTINGS),
+  requireBrandWorkspace,
+  async (req, res) => {
   try {
     const { brandId } = req.params;
     const brand = await Brand.findById(brandId);

@@ -1,12 +1,10 @@
 import React from 'react';
-import toast from 'react-hot-toast';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   Plus,
   Download,
-  FolderOpen,
   FileSpreadsheet,
   RefreshCw,
 } from 'lucide-react';
@@ -24,23 +22,13 @@ export default function Header({ onOpenExport }) {
     openEditor,
     openCreateBrand,
     openImportModal,
-    openSheetSyncModal,
-    isAutoSyncing,
-    isPushingToSheet,
     isLoadingMonthData,
-    pushToGoogleSheet,
-    autoSyncBrandSheet,
-    setActiveModule,
-    isInventoryOpen,
-    toggleInventory,
-    getUnscheduledItems,
-    getScheduledItems,
+    isReadOnly,
   } = usePlannerStore();
 
   const brand = getActiveBrand();
   const plan = getActivePlan();
-  const unscheduledCount = getUnscheduledItems().length;
-  const scheduledCount = getScheduledItems().length;
+  const readOnly = isReadOnly ? isReadOnly() : false;
 
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -74,6 +62,7 @@ export default function Header({ onOpenExport }) {
             <>
               <h1 className={styles.brandHeading}>{brand.name}</h1>
               <span className={styles.planBadge}>{plan?.title || 'Active Plan'}</span>
+              {readOnly && <span className={styles.planBadge}>View Only</span>}
             </>
           ) : (
             <button className={styles.createBrandHeaderBtn} onClick={openCreateBrand}>
@@ -109,8 +98,8 @@ export default function Header({ onOpenExport }) {
 
       {/* Middle & Right Controls */}
       <div className={styles.rightControls}>
-        {/* Calendar View Switcher */}
-        {/* <div className={styles.viewToggleGroup}>
+        {/* Multi-View Calendar Switcher */}
+        <div className={styles.viewToggleGroup}>
           <button
             className={`${styles.viewBtn} ${currentView === 'month' ? styles.activeView : ''}`}
             onClick={() => setCurrentView('month')}
@@ -129,59 +118,17 @@ export default function Header({ onOpenExport }) {
           >
             Today
           </button>
-        </div> */}
+        </div>
 
-        {/* Inventory Tray Toggle */}
-        <button
-          className={`${styles.inventoryToggleBtn} ${isInventoryOpen ? styles.inventoryOpen : ''}`}
-          onClick={toggleInventory}
-          title="Toggle Unscheduled Deliverables Tray"
-        >
-          <FolderOpen size={16} />
-          <span>Deliverables</span>
-          {unscheduledCount > 0 && (
-            <span className={styles.countBadge}>{unscheduledCount}</span>
-          )}
-        </button>
-
-        {/* Real-Time Google Sheet Sync Pill */}
-        {brand?.googleSheetLink ? (
-          <div className={styles.autoSyncPillGroup}>
-            <button
-              className={`${styles.autoSyncPill} ${isAutoSyncing || isPushingToSheet ? styles.isSyncing : ''}`}
-              onClick={async () => {
-                if (pushToGoogleSheet && brand) {
-                  toast.promise(pushToGoogleSheet(brand.id), {
-                    loading: 'Saving backup to Google Sheet...',
-                    success: (data) => data?.message || 'Google Sheet backup updated successfully!',
-                    error: (err) => err?.message || 'Failed to update Google Sheet.',
-                  });
-                }
-              }}
-              title="Real-Time Google Sheet Backup is Active. Click to push current calendar deliverables directly to Google Sheet."
-            >
-              {isAutoSyncing || isPushingToSheet ? (
-                <>
-                  <RefreshCw size={13} className={styles.spin} />
-                  <span>{isPushingToSheet ? 'Updating Sheet...' : 'Syncing...'}</span>
-                </>
-              ) : (
-                <>
-                  <span className={styles.liveGreenDot} />
-                  <span>Sync</span>
-                </>
-              )}
-            </button>
-          </div>
-        ) : (
+        {/* Local Sheet Import CTA (Owner only) */}
+        {!readOnly && brand && openImportModal && (
           <button
             className={styles.connectSheetBtn}
-            onClick={() => setActiveModule('settings')}
-            title="Attach Google Sheet in Brand Settings"
-            disabled={!brand}
+            onClick={openImportModal}
+            title="Import Local Excel / CSV Sheet"
           >
             <FileSpreadsheet size={14} />
-            <span>Attach Google Sheet</span>
+            <span>Import Sheet</span>
           </button>
         )}
 
@@ -196,15 +143,17 @@ export default function Header({ onOpenExport }) {
           <span>Export</span>
         </button>
 
-        {/* Create Deliverable CTA */}
-        <button
-          className={styles.createBtn}
-          onClick={() => (brand ? openEditor(null) : openCreateBrand())}
-          title="Create New Deliverable"
-        >
-          <Plus size={16} />
-          <span>New Post</span>
-        </button>
+        {/* Create Post CTA (Owner only) */}
+        {!readOnly && (
+          <button
+            className={styles.createBtn}
+            onClick={() => (brand ? openEditor(null) : openCreateBrand())}
+            title="Add New Post with Google Drive Link"
+          >
+            <Plus size={16} />
+            <span>New Post</span>
+          </button>
+        )}
       </div>
     </header>
   );

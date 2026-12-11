@@ -6,18 +6,54 @@ import {
   unassignAssignment,
   batchReorderFeed,
 } from '../controllers/calendarController.js';
-import { authenticate, requireRole } from '../middleware/auth.js';
+import { authenticate } from '../middleware/auth.js';
+import {
+  requireCapability,
+  validateAssignmentIntegrity,
+  requireAssignmentOwnership,
+  validateBatchReorderIntegrity,
+} from '../middleware/tenantIsolation.js';
+import { TENANT_CAPABILITIES } from '../config/permissions.js';
 import { validate, scheduleAssignmentSchema, reorderFeedSchema } from '../validators/schemas.js';
 
 const router = express.Router();
 
 router.use(authenticate);
 
-router.get('/', getAssignments);
-router.post('/', requireRole(['owner', 'admin', 'manager']), validate(scheduleAssignmentSchema), scheduleAssignment);
-router.patch('/:assignmentId', requireRole(['owner', 'admin', 'manager']), rescheduleAssignment);
-router.delete('/:assignmentId', requireRole(['owner', 'admin', 'manager']), unassignAssignment);
-router.post('/batch-reorder', requireRole(['owner', 'admin', 'manager']), validate(reorderFeedSchema), batchReorderFeed);
+router.get(
+  '/',
+  requireCapability(TENANT_CAPABILITIES.VIEW_DELIVERABLE),
+  getAssignments
+);
+
+router.post(
+  '/',
+  requireCapability(TENANT_CAPABILITIES.SCHEDULE_CONTENT),
+  validateAssignmentIntegrity,
+  validate(scheduleAssignmentSchema),
+  scheduleAssignment
+);
+
+router.patch(
+  '/:assignmentId',
+  requireCapability(TENANT_CAPABILITIES.RESCHEDULE_CONTENT),
+  requireAssignmentOwnership,
+  rescheduleAssignment
+);
+
+router.delete(
+  '/:assignmentId',
+  requireCapability(TENANT_CAPABILITIES.UNASSIGN_CONTENT),
+  requireAssignmentOwnership,
+  unassignAssignment
+);
+
+router.post(
+  '/batch-reorder',
+  requireCapability(TENANT_CAPABILITIES.REORDER_FEED),
+  validateBatchReorderIntegrity,
+  validate(reorderFeedSchema),
+  batchReorderFeed
+);
 
 export default router;
-

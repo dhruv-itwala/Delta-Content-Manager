@@ -70,6 +70,41 @@ const contentItemSchema = new mongoose.Schema(
       enum: ['instagram'],
       default: 'instagram',
     },
+    // Phase 4: Google Sheets Synchronization Identity Fields
+    source: {
+      type: String,
+      enum: ['manual', 'google-sheets', 'csv-import'],
+      default: 'manual',
+      index: true,
+    },
+    sourceSheetId: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    sourceRowId: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    lastSyncedFromSheetAt: {
+      type: Date,
+      default: null,
+    },
+    isLocallyEdited: {
+      type: Boolean,
+      default: false,
+    },
+    locallyEditedFields: [
+      {
+        type: String,
+        trim: true,
+      },
+    ],
+    syncVersion: {
+      type: Number,
+      default: 1,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -79,7 +114,23 @@ const contentItemSchema = new mongoose.Schema(
 );
 
 contentItemSchema.index({ organizationId: 1, brandId: 1, status: 1 });
+// Non-unique index for filtering by brand/date/title; does not block identical titles
 contentItemSchema.index({ brandId: 1, month: 1, year: 1, title: 1 });
 
-export const ContentItem = mongoose.model('ContentItem', contentItemSchema);
+// Phase 5 Partial Unique Index:
+// Strictly enforces uniqueness ONLY for Google Sheets synchronization records with valid sourceSheetId and sourceRowId.
+// Manual posts are completely exempt, allowing multiple manual posts with identical titles!
+contentItemSchema.index(
+  { brandId: 1, source: 1, sourceSheetId: 1, sourceRowId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      source: 'google-sheets',
+      sourceSheetId: { $type: 'string', $gt: '' },
+      sourceRowId: { $type: 'string', $gt: '' },
+    },
+    name: 'brandId_source_sourceSheetId_sourceRowId_partial_unique',
+  }
+);
 
+export const ContentItem = mongoose.model('ContentItem', contentItemSchema);

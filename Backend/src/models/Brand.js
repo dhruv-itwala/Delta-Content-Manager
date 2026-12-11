@@ -1,16 +1,18 @@
 import mongoose from 'mongoose';
-import { encryptString, decryptString, isEncrypted } from '../services/encryptionService.js';
 
 const brandSchema = new mongoose.Schema(
   {
-    organizationId: {
-      type: mongoose.Schema.Types.Mixed,
+    ownerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       required: false,
       index: true,
     },
-    agencyId: {
-      type: mongoose.Schema.Types.Mixed,
-      required: false,
+    brandEmail: {
+      type: String,
+      default: '',
+      lowercase: true,
+      trim: true,
       index: true,
     },
     slug: {
@@ -68,85 +70,18 @@ const brandSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
-    googleSheetLink: {
-      type: String,
-      default: '',
-    },
-    googleApiKey: {
-      type: String,
-      default: '',
-    },
-    googleServiceAccountJson: {
-      type: String,
-      default: '',
-    },
-    googleServiceAccountEmail: {
-      type: String,
-      default: '',
-    },
-    googleWebhookUrl: {
-      type: String,
-      default: '',
-    },
-    lastSyncedFromSheetAt: {
-      type: Date,
-      default: null,
-    },
-    lastUpdatedSheetAt: {
-      type: Date,
-      default: null,
-    },
-    sheetSyncStatus: {
-      type: String,
-      default: 'idle',
-    },
     isActive: {
       type: Boolean,
       default: true,
+      index: true,
+    },
+    isDeleting: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
   },
-  {
-    timestamps: true,
-    toJSON: { virtuals: true },
-    toObject: { virtuals: true },
-  }
+  { timestamps: true }
 );
 
-brandSchema.index({ agencyId: 1, handle: 1 });
-brandSchema.index({ organizationId: 1, handle: 1 });
-
-// Nested virtual relationships for hierarchical Brand architecture
-brandSchema.virtual('plans', {
-  ref: 'CalendarPlan',
-  localField: '_id',
-  foreignField: 'brandId',
-});
-
-brandSchema.virtual('contentItems', {
-  ref: 'ContentItem',
-  localField: '_id',
-  foreignField: 'brandId',
-});
-
-brandSchema.virtual('assignments', {
-  ref: 'CalendarAssignment',
-  localField: '_id',
-  foreignField: 'brandId',
-});
-
-// Encrypt sensitive Google Cloud credentials and webhook secrets
-brandSchema.pre('save', function (next) {
-  if (this.googleApiKey && !isEncrypted(this.googleApiKey)) {
-    this.googleApiKey = encryptString(this.googleApiKey);
-  }
-  if (this.googleServiceAccountJson && !isEncrypted(this.googleServiceAccountJson)) {
-    this.googleServiceAccountJson = encryptString(this.googleServiceAccountJson);
-  }
-  if (this.googleWebhookUrl && !isEncrypted(this.googleWebhookUrl)) {
-    this.googleWebhookUrl = encryptString(this.googleWebhookUrl);
-  }
-  next();
-});
-
-export const Brand = mongoose.model('Brand', brandSchema);
-
+export const Brand = mongoose.models.Brand || mongoose.model('Brand', brandSchema);

@@ -4,8 +4,9 @@ import { ContentItem } from '../models/ContentItem.js';
 
 export const getBrandContent = async (req, res) => {
   try {
-    const { brandId } = req.params;
+    const brandId = req.brandId || req.params.brandId;
     const { month, year, planId, calendarPlanId } = req.query;
+
     let query = {};
     if (mongoose.isValidObjectId(brandId)) {
       query.brandId = { $in: [brandId, new mongoose.Types.ObjectId(brandId)] };
@@ -29,7 +30,7 @@ export const getBrandContent = async (req, res) => {
 
 export const getUnscheduledContent = async (req, res) => {
   try {
-    const { brandId } = req.params;
+    const brandId = req.brandId || req.params.brandId;
     const { planId } = req.query;
 
     if (!planId) {
@@ -46,9 +47,13 @@ export const getUnscheduledContent = async (req, res) => {
 export const createDeliverable = async (req, res) => {
   try {
     const { organizationId, brandId, ...data } = req.body;
+    const targetBrandId = req.brandId || brandId;
+    const agencyRef = req.user?.agencyId || req.agency?._id;
+
     const item = await contentService.createDeliverable({
-      organizationId,
-      brandId,
+      organizationId: organizationId || agencyRef,
+      agencyId: agencyRef,
+      brandId: targetBrandId,
       data,
       userId: req.user._id,
     });
@@ -60,7 +65,15 @@ export const createDeliverable = async (req, res) => {
 
 export const updateDeliverable = async (req, res) => {
   try {
-    const item = await contentService.updateDeliverable(req.params.id, req.body, req.user._id);
+    const deliverableId = req.deliverable ? req.deliverable._id : req.params.id;
+
+    // Disallow modifying tenant or brand ownership identifiers
+    delete req.body.brandId;
+    delete req.body.agencyId;
+    delete req.body.organizationId;
+    delete req.body._id;
+
+    const item = await contentService.updateDeliverable(deliverableId, req.body, req.user._id);
     res.status(200).json({ success: true, data: item });
   } catch (error) {
     res.status(500).json({ message: 'Failed to update deliverable.', error: error.message });
@@ -69,10 +82,10 @@ export const updateDeliverable = async (req, res) => {
 
 export const deleteDeliverable = async (req, res) => {
   try {
-    await contentService.deleteDeliverable(req.params.id, req.user._id);
+    const deliverableId = req.deliverable ? req.deliverable._id : req.params.id;
+    await contentService.deleteDeliverable(deliverableId, req.user._id);
     res.status(200).json({ success: true, message: 'Deliverable deleted successfully.' });
   } catch (error) {
     res.status(500).json({ message: 'Failed to delete deliverable.', error: error.message });
   }
 };
-

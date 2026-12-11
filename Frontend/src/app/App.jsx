@@ -5,52 +5,60 @@ import Sidebar from '../features/navigation/Sidebar';
 import AgencyDashboard from '../features/dashboard/AgencyDashboard';
 import BrandOnboardingPage from '../features/brands/BrandOnboardingPage';
 import ContentPlanner from '../features/content-planner/ContentPlanner';
-import DeliverablesPage from '../features/deliverables/DeliverablesPage';
 import BrandSettingsPage from '../features/settings/BrandSettingsPage';
-import TeamManagement from '../features/team/TeamManagement';
 import AgencyLoginScreen from '../features/authentication/AgencyLoginScreen';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { api } from '../services/api';
 import styles from './App.module.css';
 
 const toastConfig = {
   duration: 3500,
   style: {
-    background: '#252824',
-    color: '#F4F0E8',
-    border: '1px solid rgba(229, 222, 210, 0.25)',
+    background: '#FFFFFF',
+    color: '#0F172A',
+    border: '1px solid #E2E8F0',
     fontSize: '0.85rem',
     fontWeight: '500',
     borderRadius: '10px',
-    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+    boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1)',
   },
   success: {
     iconTheme: {
-      primary: '#647568',
-      secondary: '#F4F0E8',
+      primary: '#059669',
+      secondary: '#FFFFFF',
     },
   },
   error: {
     iconTheme: {
-      primary: '#B66B45',
-      secondary: '#F4F0E8',
+      primary: '#DC2626',
+      secondary: '#FFFFFF',
     },
   },
 };
 
 export default function App() {
-  const { currentAgency, currentUser, fetchBrands, fetchTeamMembers } = usePlannerStore();
+  const { currentUser, setCurrentUser, logoutUser, fetchBrands } = usePlannerStore();
 
-  const isAuthenticated = Boolean(currentAgency || currentUser);
+  const isAuthenticated = Boolean(currentUser);
 
-  // Sync latest brands and team members from database on launch
+  // Sync latest user status & brands from MongoDB on launch
   useEffect(() => {
     if (isAuthenticated) {
-      if (fetchBrands) fetchBrands();
-      if (fetchTeamMembers) fetchTeamMembers();
-    }
-  }, [isAuthenticated, fetchBrands, fetchTeamMembers]);
+      api.auth
+        .getMe()
+        .then((res) => {
+          if (res.data?.user) {
+            setCurrentUser(res.data.user);
+          }
+        })
+        .catch(() => {
+          logoutUser();
+        });
 
-  // Authentication Gate: No one can access the workspace without agency login
+      if (fetchBrands) fetchBrands();
+    }
+  }, [isAuthenticated]);
+
   if (!isAuthenticated) {
     return (
       <>
@@ -70,9 +78,7 @@ export default function App() {
           <Route path="/dashboard" element={<AgencyDashboard />} />
           <Route path="/brand-onboard" element={<BrandOnboardingPage />} />
           <Route path="/:brandSlug/content-planner" element={<ContentPlanner />} />
-          <Route path="/:brandSlug/deliverables" element={<DeliverablesPage />} />
           <Route path="/:brandSlug/setting" element={<BrandSettingsPage />} />
-          <Route path="/team" element={<TeamManagement />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </main>

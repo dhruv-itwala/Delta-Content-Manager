@@ -41,12 +41,11 @@ function BrandOnboardingPage() {
   const [formData, setFormData] = useState({
     name: '',
     handle: '',
+    brandEmail: '',
     tagline: '',
     bio: '',
     avatar: '',
-    googleSheetLink: '',
-    googleServiceAccountJson: '',
-    googleServiceAccountEmail: '',
+    googleDriveLink: '',
   });
 
   // Auto-Fill Brand Profile from Instagram URL or Handle
@@ -182,14 +181,11 @@ function BrandOnboardingPage() {
       const createdBrand = await createBrand({
         name: formData.name.trim(),
         handle: formattedHandle,
+        brandEmail: formData.brandEmail.trim().toLowerCase(),
         tagline: formData.tagline.trim(),
         bio: formData.bio.trim(),
         avatar: formData.avatar.trim(),
-        googleDriveLink: '',
-        googleSheetLink: formData.googleSheetLink.trim(),
-        googleApiKey: '',
-        googleServiceAccountJson: formData.googleServiceAccountJson.trim(),
-        googleServiceAccountEmail: formData.googleServiceAccountEmail.trim(),
+        googleDriveLink: formData.googleDriveLink.trim(),
       });
 
       toast.success(`Brand workspace "${formData.name.trim()}" onboarded successfully!`);
@@ -468,78 +464,46 @@ function BrandOnboardingPage() {
                   <div>
                     <h3 className={styles.integrationTitle}>Google Spreadsheet & Real-Time Sync</h3>
                     <p className={styles.integrationDesc}>
-                      Provide your Google Sheet link and Service Account JSON to activate automatic 2-way sync.
+                      Assign a Brand Viewer Email ID so the brand person can sign in with Google and view their calendar & Instagram grid.
                     </p>
                   </div>
                 </div>
 
-                {/* Google Sheet Link */}
+                {/* Brand Viewer Email */}
                 <div className={styles.formGroup}>
                   <label className={styles.label}>
-                    <FileSpreadsheet size={13} className={styles.labelIcon} />
-                    <span>Google Sheet Link (Content Planning Spreadsheet) *</span>
+                    <ShieldCheck size={13} className={styles.labelIcon} />
+                    <span>Brand Viewer Email ID (Optional)</span>
                   </label>
                   <input
-                    type="url"
-                    placeholder="https://docs.google.com/spreadsheets/d/.../edit"
-                    value={formData.googleSheetLink}
-                    onChange={(e) => setFormData({ ...formData, googleSheetLink: e.target.value })}
+                    type="email"
+                    placeholder="client@brand.com"
+                    value={formData.brandEmail}
+                    onChange={(e) => setFormData({ ...formData, brandEmail: e.target.value })}
                     className={styles.input}
                     autoFocus
                   />
                   <span className={styles.hint}>
-                    Monthly schedule tabs (e.g. "January 2027") will automatically sync with your deliverables tray.
+                    Anyone signing in with Google using this email will have read-only view access to this brand&apos;s calendar &amp; grid.
                   </span>
                 </div>
 
-                {/* Service Account JSON */}
+                {/* Google Drive Folder Link */}
                 <div className={styles.formGroup} style={{ marginTop: '16px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <label className={styles.label}>
-                      <ShieldCheck size={13} className={styles.labelIcon} />
-                      <span>Service Account JSON Key File</span>
-                    </label>
-                    <label className={styles.uploadJsonBtn}>
-                      <Upload size={12} />
-                      <span>Upload .json file</span>
-                      <input
-                        type="file"
-                        accept=".json"
-                        onChange={handleServiceAccountUpload}
-                        style={{ display: 'none' }}
-                      />
-                    </label>
-                  </div>
-
-                  <textarea
-                    rows={4}
-                    placeholder="Upload your service account .json file or paste its contents here..."
-                    value={formData.googleServiceAccountJson}
-                    onChange={(e) => handleServiceAccountChange(e.target.value)}
-                    className={styles.codeTextarea}
+                  <label className={styles.label}>
+                    <FileSpreadsheet size={13} className={styles.labelIcon} />
+                    <span>Brand Google Drive Folder Link (Optional)</span>
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://drive.google.com/drive/folders/..."
+                    value={formData.googleDriveLink}
+                    onChange={(e) => setFormData({ ...formData, googleDriveLink: e.target.value })}
+                    className={styles.input}
                   />
-
-                  {formData.googleServiceAccountEmail ? (
-                    <div className={styles.serviceAccountEmailBox}>
-                      <span className={styles.emailText}>
-                        Share your Google Sheet with: <strong>{formData.googleServiceAccountEmail}</strong> (Editor)
-                      </span>
-                      <button
-                        type="button"
-                        className={styles.copyEmailBtn}
-                        onClick={() => {
-                          navigator.clipboard.writeText(formData.googleServiceAccountEmail);
-                          toast.success('Service account email copied!');
-                        }}
-                      >
-                        <Copy size={12} /> Copy Email
-                      </button>
-                    </div>
-                  ) : (
-                    <span className={styles.hint}>
-                      Upload your Google Cloud service account JSON key to enable real-time reading & writing.
-                    </span>
-                  )}
+                  <span className={styles.hint}>
+                    Reference Google Drive folder for this brand&apos;s raw assets.
+                  </span>
                 </div>
               </div>
 

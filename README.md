@@ -1,124 +1,139 @@
-# Delta Content Manager - Multi-Brand Social Media Planning Platform
+# Delta Content Manager
 
-A collaborative workspace for planning, organizing, and visualizing social media content across multiple client brands, featuring a synchronized **Instagram Feed Planner**, **Content Calendar**, and **Production REST API**.
-
----
-
-## 🏗️ Architecture & Completed Scope
-
-### 1. Multi-Brand Workspace & Hierarchy
-
-- **Organization Level**: Multi-client workspace support (`Aura Studio Agency`).
-- **Brand Level**: Full brand isolation with custom avatars, handles, bios, and palettes:
-  - _Little Lifters_ (`@littlelifters`) - Kids Movement & Strength Academy
-  - _Lumina Skincare_ (`@luminaskin`) - Clean Dermatological Botanicals
-  - _Apex Athletics_ (`@apexathletics`) - High Performance Activewear
-- **Independent State**: Switching between brands instantly swaps deliverables, calendar assignments, and feed preview without data collision.
-
-### 2. Dual Feed Preview (Instagram Planner)
-
-- **Mode 1: Publishing Sequence**: Posts ordered in the sequence they are intended to be published (`#1` to `#N`).
-- **Mode 2: Profile Preview**: Posts ordered chronologically newest first, mirroring live Instagram profile behavior.
-- **Drag-and-Drop Feed Reordering**: Reorder grid tiles via `@dnd-kit/sortable` without silently altering publishing dates.
-- **Realistic Profile Shell**: Follower stats, verified badges, bio text, and story highlights.
-
-### 3. Synchronized Content Calendar
-
-- **Monthly View**: Full month calendar with weekday headers, date drop zones, post badges with sequence markers (`#1`, `#2`), and quick `+` post triggers.
-- **Weekly View**: Expanded 7-column layout with larger media previews, captions, timestamps, and status pills.
-- **Today View**: Daily publication timeline with pending deliverables.
-- **Cross-Panel Drag-and-Drop Engine**:
-  - Drag from Unscheduled Deliverables Tray → Calendar date cell to schedule.
-  - Drag from Calendar date cell → Another date cell to reschedule.
-  - Return scheduled post to inventory with one click.
-
-### 4. Unscheduled Deliverables Tray (Inventory)
-
-- Collapsible side drawer with filter tabs (Reels, Carousels, Single Images) and real-time search.
-- Draggable cards ready for calendar placement.
-
-### 5. Post Editor & Live Mockup
-
-- Full editor with real-time character & hashtag counters.
-- Format selector (Reel, Carousel, Single Image), status controls (`draft`, `in-review`, `ready`, `scheduled`).
-- Live Instagram mobile post mockup preview.
-
-### 6. Multi-Tab Excel / Spreadsheet Importer
-
-- **File & Source Support**: Import historic or existing client content plans from `.xlsx`, `.xls`, `.csv`, or attached Google Sheets.
-- **Tab Structure**: Each tab corresponds to a `Month Year` (e.g. `January 2027`, `February 2027`).
-- **Column Schema**:
-  ```
-  date | day | content type | Link (google drive link) | caption | Hashtags
-  ```
-- **Content Types Supported**: `Instagram Reel`, `Carousel Post (Multiple Slides)`, `Single Image Post`.
-- **Google Drive Auto-Streamer**: Parses Google Drive links and converts them to high-speed streamable preview images in the grid and calendar cards.
-- **One-Click Scheduling**: Automatically places posts on the exact calendar date cell and compiles the Instagram profile grid preview.
-
-### 7. Per-Brand Spreadsheet & Storage Attachment
-
-Every brand maintains its own independent workspace configuration:
-
-- Brand Name
-- Instagram Handle
-- Theme Accent Color
-- Tagline
-- Brand Logo / Avatar URL
-- Instagram Profile Bio
-- **Google Drive Link**: Client-specific raw media assets folder.
-- **Google Sheet Link**: Client-specific content spreadsheet attached to the brand.
-- **Google Cloud API Key**: Client-specific API key (optional).
-- **Import Sheet Header Action**: Displays a green status dot when a brand has an attached spreadsheet, allowing instant one-click imports.
-
-### 8. Node.js + Express Backend REST API
-
-- **Database & Schemas**: MongoDB + Mongoose (`Organization`, `User`, `Membership`, `Brand`, `ContentItem`, `CalendarPlan`, `CalendarAssignment`, `ActivityLog`).
-- **Business Service Layer**:
-  - `calendarService`: Atomic scheduling, rescheduling, re-indexed unassigning, and batch feed reordering.
-  - `contentService`: Deliverable management and unscheduled asset filtering.
-- **Security & RBAC**: JWT authentication with secure cookies, role hierarchy (`owner`, `admin`, `manager`, `designer`, `viewer`), and brand-level access restrictions.
-- **Zod Validation**: Request payload schema enforcement on all mutation endpoints.
-- **Media Engine**: Multer multipart upload with Cloudinary integration & local fallback.
-- **API Endpoints**:
-  - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
-  - `GET /api/brands`, `POST /api/brands`, `GET /api/brands/:brandId/content`, `GET /api/brands/:brandId/calendars`
-  - `POST /api/content`, `PATCH /api/content/:id`, `DELETE /api/content/:id`
-  - `POST /api/calendars`, `GET /api/calendars/:calendarId/assignments`
-  - `POST /api/assignments`, `PATCH /api/assignments/:assignmentId`, `DELETE /api/assignments/:assignmentId`, `POST /api/assignments/batch-reorder`
-  - `POST /api/media/upload`, `GET /api/activity`
+A streamlined visual content calendar and Instagram grid planner for individual creators and brand viewers, featuring **Google Sign-In with Admin Approval**, **real-time post creation with Google Drive media links**, **Brand Viewer email sharing**, and a **Clean Daylight Studio** interface across both the user workspace and admin portal.
 
 ---
 
-## 🚀 Getting Started
+## Architecture Overview
+
+The repository is organized into three independent applications:
+
+- **`Backend/`** — Node.js + Express + MongoDB (Mongoose) REST API with stateful JWT/refresh-token sessions, Google OAuth verification, RBAC/brand-viewer isolation, anti-SSRF Drive image proxy, and Render health endpoints (`/ping`, `/health`).
+- **`Frontend/`** — React 19 + Vite + Zustand + `@dnd-kit` workspace featuring a side-by-side **Instagram Grid Preview** and **Multi-View Content Calendar** (Monthly, Weekly, Today), Brand Onboarding, Brand Settings, Local `.xlsx`/`.csv` Sheet Importer, and PNG/CSV/JSON Exports.
+- **`Admin/`** — React + Vite administration portal for reviewing Google sign-in requests and approving, rejecting, suspending, or deleting user accounts in real time.
+
+---
+
+## Core Features
+
+### 1. Google Sign-In & Admin Access Approval
+- **Individual Users (`Frontend/`):** Users sign in with **Continue with Google** (`POST /api/auth/google`). New accounts enter `pending` status and display an **Access Request Pending** screen until approved.
+- **Admin Approval Portal (`Admin/`):** Administrators sign in with email and password (`POST /api/admin/login`), filter users by status (`all`, `pending`, `approved`, `rejected`, `suspended`), and approve or manage access in real time (`GET /api/admin/users`, `PATCH /api/admin/users/:id/status`, `DELETE /api/admin/users/:id`).
+- **Stateful Session Security:** 15-minute access JWTs backed by MongoDB `Session` records and 7-day rotating `HttpOnly` refresh cookies with token-family replay detection and login rate limiting.
+
+### 2. Brand Workspaces & Brand Viewer Email (`brandEmail`)
+- **Brand Onboarding & Settings:** Create and customize brand workspaces with name, `@handle`, tagline, bio, avatar, and optional reference Google Drive folder link.
+- **Public Instagram Profile Auto-Fill:** Auto-populate brand name, bio, avatar, and stats from an Instagram URL or `@handle` (`POST /api/instagram/scrape-profile`).
+- **Brand Viewer Sharing:** Each brand supports a **`brandEmail`**. Anyone signing in with Google using that brand's email automatically receives **read-only view access** to that brand's calendar, Instagram grid preview, and exports—without requiring manual team invitations.
+
+### 3. Side-by-Side Content Planner & Instagram Grid Preview
+- **Instagram 3-Column Grid Preview:**
+  - Toggle between **Publishing Sequence** (`#1` to `#N`) and **Profile Preview** (newest first).
+  - Drag-and-drop grid reordering (`@dnd-kit/sortable`) with interactive post preview modals.
+- **Multi-View Content Calendar:**
+  - Switch between **Monthly**, **Weekly**, and **Today** views.
+  - Drag-and-drop rescheduling across calendar dates.
+- **Real-Time Post Editor:**
+  - Create and edit posts directly on the calendar with title, format (`single`, `carousel`, `reel`, etc.), caption, hashtags, scheduled date/time, status, and **Google Drive media links**.
+  - Backend parses shareable Google Drive links (`POST /api/google/drive/parse-url`) and serves images safely through a socket-pinned anti-SSRF image proxy (`GET /api/google/proxy-image`).
+
+### 4. Local Spreadsheet Import, Media Library, Activity Logs & Exports
+- **Local Sheet Import:** Upload `.xlsx`, `.xls`, or `.csv` files directly into a brand's calendar without complex external Google Sheets API setup.
+- **Media Library & Activity Logs:** Brand-scoped asset uploads (`POST /api/media/upload`, `/api/library`) and per-brand activity audit trails (`GET /api/activity`).
+- **Exports & Backups:**
+  - **Instagram Grid Mockup (PNG):** High-resolution 3-column feed export.
+  - **Client Calendar Schedule (CSV):** Publishing dates, times, captions, hashtags, and statuses.
+  - **Full Planning Data (JSON):** Machine-readable backup of the brand, plan, and scheduled posts.
+
+---
+
+## Backend API Endpoints
+
+### Health & Uptime (Render-ready)
+- `GET /ping` — Returns `pong` (`200 OK`)
+- `GET /health` — Returns live service & MongoDB connection status (`200` connected, `503` disconnected)
+
+### Authentication & Admin
+- `POST /api/auth/google` — Verify Google credential/accessToken & create session
+- `POST /api/auth/refresh` — Rotate refresh token
+- `POST /api/auth/logout` — Revoke session & clear cookies
+- `GET /api/auth/me` — Fetch current authenticated user
+- `POST /api/admin/login` | `/api/admin/refresh` | `/api/admin/logout`
+- `GET /api/admin/users` | `PATCH /api/admin/users/:id/status` | `DELETE /api/admin/users/:id`
+
+### Brands, Content, Calendar & Media
+- `GET /api/brands` | `POST /api/brands` | `GET /api/brands/:id` | `PATCH /api/brands/:id` | `DELETE /api/brands/:id`
+- `GET /api/brands/:brandId/content` | `GET /api/brands/:brandId/calendars`
+- `POST /api/content` | `PATCH /api/content/:id` | `DELETE /api/content/:id`
+- `POST /api/calendars` | `GET /api/calendars/:calendarId/assignments`
+- `GET /api/assignments` | `POST /api/assignments` | `PATCH /api/assignments/:id` | `DELETE /api/assignments/:id` | `POST /api/assignments/batch-reorder`
+- `POST /api/google/drive/parse-url` | `GET /api/google/proxy-image`
+- `POST /api/instagram/scrape-profile`
+- `POST /api/media/upload` | `GET /api/library` | `POST /api/library` | `DELETE /api/library/:id`
+- `GET /api/activity`
+
+---
+
+## Environment Configuration
+
+Configure environment variables using the `.env.example` templates in each directory (never commit real `.env` files or secrets):
+
+### `Backend/.env`
+```env
+PORT=5000
+NODE_ENV=development
+CLIENT_URL=http://localhost:5173,http://localhost:5174
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/delta_content_manager
+JWT_SECRET=<your-256-bit-base64-secret>
+JWT_EXPIRES_IN=7d
+GOOGLE_CLIENT_ID=<your-google-oauth-client-id>
+```
+
+### `Frontend/.env`
+```env
+VITE_BACKEND_URL=http://localhost:5000
+VITE_GOOGLE_CLIENT_ID=<your-google-oauth-client-id>
+```
+
+### `Admin/.env`
+```env
+VITE_BACKEND_URL=http://localhost:5000
+```
+
+---
+
+## Running Locally & Building for Production
 
 ### Prerequisites
+- Node.js v18+
+- MongoDB Atlas (or local MongoDB)
 
-- Node.js (v18+)
-- npm or pnpm
-- MongoDB (optional for local database persistence)
-
-### 1. Running the Backend Server
-
+### 1. Backend
 ```bash
-cd server
+cd Backend
 npm install
-npm run dev
+npm run dev       # Development (nodemon)
+npm start         # Production
 ```
 
-The server will run on `http://localhost:5000`.
-
-To seed initial multi-brand demo data:
-
+### 2. Frontend (User Workspace)
 ```bash
-npm run seed
-```
-
-### 2. Running the Frontend Application
-
-```bash
-cd client
+cd Frontend
 npm install
-npm run dev
+npm run dev       # http://localhost:5173
+npm run build     # Production build -> Frontend/dist
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+### 3. Admin Portal
+```bash
+cd Admin
+npm install
+npm run dev       # http://localhost:5174
+npm run build     # Production build -> Admin/dist
+```
+
+---
+
+## Design Documentation
+- Product truth & user workflows: [PRODUCT.md](./PRODUCT.md)
+- Clean Daylight Studio tokens & UI rules: [DESIGN.md](./DESIGN.md)

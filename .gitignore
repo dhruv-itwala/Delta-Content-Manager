@@ -18,3 +18,16 @@ model_capabilities.yaml
 PROJECT_RULES.md 
 TASK_PLAN.md
 VERSION
+backups
+backups/
+Backend/backups
+Backend/backups/
+*.key
+*.enc
+Backend/tests
+documents/
+PRODUCT.md
+Design.md
+.impeccable/
+docs/
+GEMINI.md

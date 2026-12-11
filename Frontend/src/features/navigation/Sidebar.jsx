@@ -30,31 +30,25 @@ export default function Sidebar() {
     getActiveBrand,
     isSidebarCollapsed,
     toggleSidebar,
-    openCreateBrand,
-    currentAgency,
     currentUser,
-    logoutAgency,
     logoutUser,
     getUserRole,
-    canManageTeam,
     canEditBrandSettings,
     isOwner,
   } = usePlannerStore();
 
-  const userRole = getUserRole ? getUserRole() : 'designer';
+  const userRole = getUserRole ? getUserRole() : 'brand_viewer';
   const roleLabels = {
     owner: 'Owner',
-    manager: 'Content Manager',
-    designer: 'Designer',
+    brand_viewer: 'Brand Viewer',
   };
-  const roleDisplay = roleLabels[userRole] || 'Team Member';
+  const roleDisplay = roleLabels[userRole] || 'Viewer';
 
   const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
   const activeBrand = getActiveBrand();
 
-  const agencyDisplayName =
-    currentAgency?.agencyName || currentAgency?.name || 'Agency Workspace';
+  const workspaceDisplayName = currentUser?.name || 'Delta Studio';
 
   const brandSlug =
     activeBrand?.slug ||
@@ -73,19 +67,15 @@ export default function Sidebar() {
   }, []);
 
   const handleLogout = () => {
-    logoutAgency();
     logoutUser();
-    navigate('/dashboard');
+    navigate('/');
   };
 
   const handleBrandSelect = (b) => {
     setActiveBrandId(b.id);
     setIsBrandDropdownOpen(false);
     const slug = b.slug || b.handle?.replace(/^@/, '') || b.id;
-    // Keep user in current view type if in brand workspace
-    if (location.pathname.includes('/deliverables')) {
-      navigate(`/${slug}/deliverables`);
-    } else if (location.pathname.includes('/setting')) {
+    if (location.pathname.includes('/setting')) {
       navigate(`/${slug}/setting`);
     } else {
       navigate(`/${slug}/content-planner`);
@@ -108,8 +98,8 @@ export default function Sidebar() {
         )}
         {!isSidebarCollapsed && (
           <div className={styles.appTitle}>
-            <span className={styles.studioName}>{agencyDisplayName}</span>
-            <span className={styles.studioTag}>Workspace</span>
+            <span className={styles.studioName}>{workspaceDisplayName}</span>
+            <span className={styles.studioTag}>Content Studio</span>
           </div>
         )}
         <button
@@ -228,15 +218,6 @@ export default function Sidebar() {
               {!isSidebarCollapsed && <span>Content Planner</span>}
             </button>
 
-            <button
-              className={`${styles.navItem} ${isRouteActive('/deliverables') ? styles.activeNavItem : ''}`}
-              onClick={() => navigate(`/${brandSlug}/deliverables`)}
-              title="Monthly Deliverables"
-            >
-              <Layers size={18} className={styles.navIcon} />
-              {!isSidebarCollapsed && <span>Deliverables</span>}
-            </button>
-
             {canEditBrandSettings && canEditBrandSettings() && (
               <button
                 className={`${styles.navItem} ${isRouteActive('/setting') ? styles.activeNavItem : ''}`}
@@ -244,14 +225,14 @@ export default function Sidebar() {
                 title="Brand Settings"
               >
                 <Settings size={18} className={styles.navIcon} />
-                {!isSidebarCollapsed && <span>Setting</span>}
+                {!isSidebarCollapsed && <span>Settings</span>}
               </button>
             )}
           </>
         )}
 
-        {/* AGENCY MANAGEMENT */}
-        {!isSidebarCollapsed && <div className={styles.sectionLabel}>Agency Management</div>}
+        {/* WORKSPACE */}
+        {!isSidebarCollapsed && <div className={styles.sectionLabel}>Workspace</div>}
 
         <button
           className={`${styles.navItem} ${location.pathname === '/dashboard' ? styles.activeNavItem : ''}`}
@@ -261,40 +242,32 @@ export default function Sidebar() {
           <LayoutDashboard size={18} className={styles.navIcon} />
           {!isSidebarCollapsed && <span>Dashboard</span>}
         </button>
-
-        {canManageTeam && canManageTeam() && (
-          <button
-            className={`${styles.navItem} ${location.pathname === '/team' ? styles.activeNavItem : ''}`}
-            onClick={() => navigate('/team')}
-            title="Agency Team Members"
-          >
-            <Users size={18} className={styles.navIcon} />
-            {!isSidebarCollapsed && <span>Team Members</span>}
-          </button>
-        )}
       </nav>
 
       {/* User Session Footer */}
       <div className={styles.sidebarFooter}>
         <div className={styles.userProfileCard}>
-          <div className={styles.userAvatar}>
-            {(currentUser?.name || currentAgency?.ownerName || agencyDisplayName || 'A')
-              .charAt(0)
-              .toUpperCase()}
-          </div>
+          {currentUser?.avatar ? (
+            <img
+              src={currentUser.avatar}
+              alt={currentUser.name}
+              className={styles.userAvatar}
+              style={{ objectFit: 'cover' }}
+            />
+          ) : (
+            <div className={styles.userAvatar}>
+              {(currentUser?.name || currentUser?.email || 'U').charAt(0).toUpperCase()}
+            </div>
+          )}
           {!isSidebarCollapsed && (
             <div className={styles.userInfo}>
               <div className={styles.userNameRow}>
-                <span className={styles.userName}>
-                  {currentUser?.name || currentAgency?.ownerName || 'Agency Owner'}
-                </span>
+                <span className={styles.userName}>{currentUser?.name || 'User'}</span>
                 <span className={`${styles.rolePill} ${styles[`role_${userRole}`] || ''}`}>
                   {roleDisplay}
                 </span>
               </div>
-              <div className={styles.userEmail}>
-                {currentUser?.email || currentAgency?.ownerEmail || 'Active Agency'}
-              </div>
+              <div className={styles.userEmail}>{currentUser?.email || ''}</div>
             </div>
           )}
           <button className={styles.logoutBtn} onClick={handleLogout} title="Sign Out">

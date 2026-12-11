@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { encryptString, decryptString, isEncrypted } from '../services/encryptionService.js';
+import { verifyPassword } from '../services/passwordService.js';
 
 const adminSchema = new mongoose.Schema(
   {
@@ -21,6 +21,10 @@ const adminSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    passwordScheme: {
+      type: String,
+      default: undefined,
+    },
     role: {
       type: String,
       default: 'superadmin',
@@ -29,21 +33,12 @@ const adminSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Encrypt password using delta-encrypt-decrypt AES-256-CBC before saving
-adminSchema.pre('save', function (next) {
-  if (this.isModified('password') && !isEncrypted(this.password)) {
-    this.password = encryptString(this.password);
-  }
-  next();
-});
+// Reversible password encryption hooks have been removed in Phase 2 in compliance with NIST SP 800-63B.
+// All passwords are one-way hashed and verified via passwordService.
 
-// Compare password method
-adminSchema.methods.comparePassword = function (candidatePassword) {
+adminSchema.methods.comparePassword = async function (candidatePassword) {
   try {
-    if (isEncrypted(this.password)) {
-      return decryptString(this.password) === candidatePassword;
-    }
-    return this.password === candidatePassword;
+    return await verifyPassword(candidatePassword, this.password, this.passwordScheme);
   } catch {
     return false;
   }

@@ -59,14 +59,14 @@
   font-size: 0.86rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(182, 107, 69, 0.3);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
   transition: all var(--transition-fast);
 }
 
 .onboardBtn:hover {
   background-color: var(--accent-primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(182, 107, 69, 0.4);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.4);
 }
 
 /* Stat Strip */
@@ -184,7 +184,7 @@
   font-size: 1.1rem;
   font-weight: 800;
   color: var(--accent-primary);
-  background-color: rgba(182, 107, 69, 0.12);
+  background-color: rgba(79, 70, 229, 0.12);
 }
 
 .brandMeta {
@@ -326,7 +326,7 @@
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background-color: rgba(182, 107, 69, 0.12);
+  background-color: rgba(79, 70, 229, 0.12);
   color: var(--accent-primary);
   display: flex;
   align-items: center;
@@ -359,7 +359,7 @@
   font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(182, 107, 69, 0.25);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
   transition: all var(--transition-fast);
 }
 

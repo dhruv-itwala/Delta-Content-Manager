@@ -123,7 +123,7 @@
   background-color: var(--accent-primary);
   border-color: var(--accent-primary);
   color: #fff;
-  box-shadow: 0 0 0 3px rgba(182, 107, 69, 0.2);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
 }
 
 .stepItem.completed .stepCircle {
@@ -168,8 +168,8 @@
 
 /* Instagram Fast-Fill Card */
 .igFastFillCard {
-  background: linear-gradient(135deg, rgba(182, 107, 69, 0.08), rgba(37, 40, 36, 0.3));
-  border: 1px solid rgba(182, 107, 69, 0.25);
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(15, 23, 42, 0.3));
+  border: 1px solid rgba(79, 70, 229, 0.25);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
 }
@@ -241,7 +241,7 @@
 
 .igInput:focus {
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(182, 107, 69, 0.15);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
 .igScrapeBtn {
@@ -257,13 +257,13 @@
   border: none;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(182, 107, 69, 0.25);
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
   transition: all var(--transition-fast);
 }
 
 .igScrapeBtn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(182, 107, 69, 0.35);
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);
 }
 
 .igScrapeBtn:disabled {
@@ -310,7 +310,7 @@
 
 .input:focus {
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(182, 107, 69, 0.15);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
 .textarea {
@@ -328,7 +328,7 @@
 
 .textarea:focus {
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(182, 107, 69, 0.15);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
 .codeTextarea {
@@ -357,7 +357,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background-color: rgba(182, 107, 69, 0.15);
+  background-color: rgba(79, 70, 229, 0.15);
   border: 2px solid var(--border-normal);
   display: flex;
   align-items: center;
@@ -396,7 +396,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background-color: rgba(182, 107, 69, 0.15);
+  background-color: rgba(79, 70, 229, 0.15);
   color: var(--accent-primary);
   display: flex;
   align-items: center;
@@ -439,7 +439,7 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-md);
-  background-color: rgba(100, 117, 104, 0.15);
+  background-color: rgba(5, 150, 105, 0.15);
   color: var(--accent-secondary);
   display: flex;
   align-items: center;
@@ -478,8 +478,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background-color: rgba(100, 117, 104, 0.12);
-  border: 1px solid rgba(100, 117, 104, 0.25);
+  background-color: rgba(5, 150, 105, 0.12);
+  border: 1px solid rgba(5, 150, 105, 0.25);
   border-radius: var(--radius-sm);
   margin-top: 6px;
 }
@@ -547,7 +547,7 @@
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(182, 107, 69, 0.25);
+  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.25);
   transition: all var(--transition-fast);
 }
 

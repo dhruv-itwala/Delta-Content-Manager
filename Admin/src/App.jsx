@@ -2,25 +2,34 @@ import React, { useState, useEffect } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import {
   ShieldAlert,
-  Plus,
-  Building2,
   Users,
-  Copy,
   Check,
+  X,
   Eye,
   EyeOff,
   Trash2,
   RefreshCw,
   Search,
-  Lock,
-  Key,
-  ExternalLink,
   LogOut,
-  X,
-  Sparkles,
+  Clock,
+  CheckCircle2,
+  Ban,
 } from 'lucide-react';
 import { api } from './services/api';
 import styles from './App.module.css';
+
+const toastOptions = {
+  duration: 3500,
+  style: {
+    background: '#FFFFFF',
+    color: '#0F172A',
+    border: '1px solid #E2E8F0',
+    fontSize: '0.85rem',
+    fontWeight: '500',
+    borderRadius: '10px',
+    boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1)',
+  },
+};
 
 export default function App() {
   const [adminUser, setAdminUser] = useState(() => {
@@ -32,50 +41,33 @@ export default function App() {
     }
   });
 
-  // Login form
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showAdminPass, setShowAdminPass] = useState(false);
-  const [showModalPass, setShowModalPass] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // Agency data
-  const [agencies, setAgencies] = useState([]);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
-  const [revealed, setRevealed] = useState({});
-  const [copiedKey, setCopiedKey] = useState(null);
-
-  // Modal
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [recentCreds, setRecentCreds] = useState(null);
-
-  // Form
-  const [agencyName, setAgencyName] = useState('');
-  const [ownerName, setOwnerName] = useState('');
-  const [ownerEmail, setOwnerEmail] = useState('');
-  const [customPassword, setCustomPassword] = useState('');
-  const [tier, setTier] = useState('Agency Pro');
-  const [brandsLimit, setBrandsLimit] = useState(25);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
     if (adminUser) {
-      loadAgencies();
+      loadUsers();
     }
   }, [adminUser]);
 
-  const loadAgencies = async () => {
+  const loadUsers = async () => {
     setLoading(true);
     try {
-      const res = await api.admin.getAgencies();
-      if (res.data?.agencies) {
-        setAgencies(res.data.agencies);
+      const res = await api.admin.getUsers();
+      if (res.data?.users) {
+        setUsers(res.data.users);
       }
     } catch (err) {
-      console.error('Failed to load agencies:', err);
+      console.error('Failed to load users:', err);
+      toast.error('Failed to fetch users from database');
     } finally {
       setLoading(false);
     }
@@ -86,219 +78,133 @@ export default function App() {
     setIsLoggingIn(true);
     setLoginError('');
     try {
-      const res = await api.admin.login({ username, password });
+      const res = await api.admin.login({ email: username, password });
       if (res.data?.success) {
         setAdminUser(res.data.admin);
         localStorage.setItem('delta_superadmin', JSON.stringify(res.data.admin));
-        toast.success(`Welcome back, ${res.data.admin.username}!`);
+        if (res.data.token) {
+          localStorage.setItem('delta_admin_token', res.data.token);
+        }
+        toast.success(`Signed in as ${res.data.admin.email}`);
       }
     } catch (err) {
-      const msg = err.response?.data?.message || 'Invalid Super Admin credentials';
+      const msg = err.response?.data?.message || 'Invalid Admin credentials';
       setLoginError(msg);
-      toast.error(msg);
     } finally {
       setIsLoggingIn(false);
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await api.admin.logout();
+    } catch {}
     setAdminUser(null);
     localStorage.removeItem('delta_superadmin');
-    toast.success('Logged out from Super Admin.');
+    localStorage.removeItem('delta_admin_token');
+    toast.success('Logged out');
   };
 
-  const handleCreateAgency = async (e) => {
-    e.preventDefault();
-    if (!agencyName || !ownerName || !ownerEmail) {
-      const msg = 'Please enter Agency Name, Owner Name, and Owner Email.';
-      setFormError(msg);
-      toast.error(msg);
-      return;
-    }
-
-    setIsSubmitting(true);
-    setFormError('');
-
+  const handleUpdateStatus = async (userId, newStatus, email) => {
     try {
-      const res = await api.admin.createAgency({
-        name: agencyName,
-        ownerName,
-        ownerEmail,
-        customPassword,
-        tier,
-        brandsLimit,
-      });
-
-      if (res.data?.success) {
-        setRecentCreds(res.data.credentials);
-        setIsCreateOpen(false);
-        setAgencyName('');
-        setOwnerName('');
-        setOwnerEmail('');
-        setCustomPassword('');
-        toast.success(`Agency "${res.data.agency?.name || agencyName}" created!`);
-        loadAgencies();
-      }
+      await api.admin.updateUserStatus(userId, newStatus);
+      toast.success(`User "${email}" marked as ${newStatus}`);
+      loadUsers();
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to create agency';
-      setFormError(msg);
-      toast.error(msg);
-    } finally {
-      setIsSubmitting(false);
+      toast.error(err.response?.data?.message || 'Failed to update user status');
     }
   };
 
-  const copyToClipboard = (text, key) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    toast.success('Copied to clipboard!');
-    setTimeout(() => setCopiedKey(null), 2000);
-  };
-
-  const toggleStatus = async (agency) => {
-    const newStatus = agency.status === 'active' ? 'suspended' : 'active';
+  const handleDeleteUser = async (userId, email) => {
+    if (!window.confirm(`Permanently delete user "${email}" and all their brands & posts?`)) return;
     try {
-      await api.admin.updateAgency(agency._id || agency.agencyId, { status: newStatus });
-      toast.success(`Agency "${agency.name}" is now ${newStatus}.`);
-      loadAgencies();
+      await api.admin.deleteUser(userId);
+      toast.success(`User "${email}" deleted.`);
+      loadUsers();
     } catch (err) {
-      console.error('Update status failed:', err);
-      toast.error('Could not update agency status');
+      toast.error(err.response?.data?.message || 'Could not delete user');
     }
   };
 
-  const handleResetPassword = async (agency) => {
-    if (!window.confirm(`Reset and generate a new password for agency "${agency.name}"?`)) return;
-    try {
-      const res = await api.admin.updateAgency(agency._id || agency.agencyId, { resetPassword: true });
-      if (res.data?.newPassword) {
-        setRecentCreds({
-          agencyId: agency.agencyId,
-          password: res.data.newPassword,
-          ownerName: agency.ownerName,
-          ownerEmail: agency.ownerEmail,
-        });
-        toast.success(`New password generated for ${agency.name}!`);
-      }
-      loadAgencies();
-    } catch (err) {
-      console.error('Password reset failed:', err);
-      toast.error('Password reset failed');
-    }
-  };
+  const filtered = users.filter((u) => {
+    const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
+    const matchesSearch =
+      !search ||
+      u.name?.toLowerCase().includes(search.toLowerCase()) ||
+      u.email?.toLowerCase().includes(search.toLowerCase());
+    return matchesStatus && matchesSearch;
+  });
 
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Delete agency "${name}"?`)) return;
-    try {
-      await api.admin.deleteAgency(id);
-      toast.success(`Agency "${name}" deleted.`);
-      loadAgencies();
-    } catch (err) {
-      console.error('Delete failed:', err);
-      toast.error('Could not delete agency');
-    }
-  };
+  const pendingCount = users.filter((u) => u.status === 'pending').length;
+  const approvedCount = users.filter((u) => u.status === 'approved').length;
+  const blockedCount = users.filter((u) => u.status === 'rejected' || u.status === 'suspended').length;
 
-  const filtered = agencies.filter(
-    (a) =>
-      a.name?.toLowerCase().includes(search.toLowerCase()) ||
-      a.agencyId?.toLowerCase().includes(search.toLowerCase()) ||
-      a.ownerEmail?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  // If not logged in, render the login card
   if (!adminUser) {
     return (
-      <div className={styles.container}>
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 3500,
-            style: {
-              background: '#252824',
-              color: '#F4F0E8',
-              border: '1px solid rgba(229, 222, 210, 0.25)',
-              fontSize: '0.85rem',
-            },
-          }}
-        />
+      <div className={styles.loginPage}>
+        <Toaster position="top-right" toastOptions={toastOptions} />
         <div className={styles.loginCard}>
-          <div className={styles.modalHeader}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div className={styles.shieldIcon}>
-                <ShieldAlert size={22} />
-              </div>
-              <div>
-                <h3 className={styles.modalTitle}>Delta Super Admin</h3>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>
-                  Platform Agency Provisioning Portal
-                </p>
-              </div>
+          <div className={styles.loginHeader}>
+            <div className={styles.shieldIcon}>
+              <ShieldAlert size={20} />
+            </div>
+            <div>
+              <h1 className={styles.loginTitle}>Delta Admin Portal</h1>
+              <p className={styles.loginSubtitle}>User Access & Approval Management</p>
             </div>
           </div>
 
           <form onSubmit={handleLogin} className={styles.modalForm}>
             {loginError && (
-              <div
-                style={{
-                  padding: '10px 14px',
-                  backgroundColor: 'rgba(184, 93, 85, 0.15)',
-                  border: '1px solid var(--accent-rose)',
-                  borderRadius: 'var(--radius-md)',
-                  color: 'var(--accent-rose)',
-                  fontSize: '0.84rem',
-                }}
-              >
+              <div className={styles.errorBox} role="alert">
                 {loginError}
               </div>
             )}
 
             <div className={styles.formGroup}>
-              <label className={styles.formLabel}>Super Admin Username or Email</label>
+              <label htmlFor="admin-email" className={styles.formLabel}>
+                Admin Email
+              </label>
               <input
-                type="text"
+                id="admin-email"
+                type="email"
                 className={styles.formInput}
-                placeholder="username"
+                placeholder="admin@example.com"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
+                autoFocus
               />
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.formLabel}>Master Password</label>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <label htmlFor="admin-password" className={styles.formLabel}>
+                Password
+              </label>
+              <div className={styles.passwordWrap}>
                 <input
+                  id="admin-password"
                   type={showAdminPass ? 'text' : 'password'}
                   className={styles.formInput}
-                  placeholder="Enter master password"
+                  placeholder="Enter admin password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  style={{ width: '100%', paddingRight: 40 }}
+                  style={{ paddingRight: 44 }}
                   required
                 />
                 <button
                   type="button"
+                  className={styles.eyeBtn}
                   onClick={() => setShowAdminPass(!showAdminPass)}
-                  style={{
-                    position: 'absolute',
-                    right: 12,
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-tertiary)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                  title={showAdminPass ? 'Hide password' : 'Show password'}
+                  aria-label={showAdminPass ? 'Hide password' : 'Show password'}
                 >
                   {showAdminPass ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            <button type="submit" disabled={isLoggingIn} className={styles.submitBtn} style={{ marginTop: 8 }}>
-              {isLoggingIn ? 'Verifying...' : 'Sign In as Super Admin'}
+            <button type="submit" disabled={isLoggingIn} className={styles.submitBtn}>
+              {isLoggingIn ? 'Verifying...' : 'Sign In as Admin'}
             </button>
           </form>
         </div>
@@ -308,26 +214,15 @@ export default function App() {
 
   return (
     <div className={styles.container}>
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 3500,
-          style: {
-            background: '#252824',
-            color: '#F4F0E8',
-            border: '1px solid rgba(229, 222, 210, 0.25)',
-            fontSize: '0.85rem',
-          },
-        }}
-      />
-      {/* Top Navbar */}
+      <Toaster position="top-right" toastOptions={toastOptions} />
+
       <header className={styles.navbar}>
         <div className={styles.brandGroup}>
           <div className={styles.shieldIcon}>
-            <ShieldAlert size={22} />
+            <ShieldAlert size={18} />
           </div>
           <span className={styles.brandTitle}>Delta Content Manager</span>
-          <span className={styles.brandTag}>ADMIN PROJECT</span>
+          <span className={styles.brandTag}>Admin</span>
         </div>
 
         <div className={styles.navActions}>
@@ -338,419 +233,192 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content Area */}
       <main className={styles.main}>
         <div className={styles.headerRow}>
           <div>
-            <h1 className={styles.pageHeading}>Agency Management Portal</h1>
-            <p className={styles.pageSub}>
-              Create client agencies, generate unique Agency IDs & Owner Passwords, and govern access.
+            <h1 className={styles.pageTitle}>User Access & Approval</h1>
+            <p className={styles.pageSubtitle}>
+              Review Google sign-in requests and manage individual user permissions in real time.
             </p>
           </div>
-
-          <button onClick={() => setIsCreateOpen(true)} className={styles.createBtn}>
-            <Plus size={18} />
-            Create Agency
+          <button onClick={loadUsers} className={styles.refreshBtn} disabled={loading}>
+            <RefreshCw size={15} className={loading ? styles.spin : ''} />
+            <span>Refresh</span>
           </button>
         </div>
 
-        {/* Metrics */}
-        <div className={styles.statsRow}>
-          <div className={styles.statCard}>
-            <div className={styles.statIcon}>
-              <Building2 size={22} />
+        <div className={styles.statsGrid}>
+          <button
+            type="button"
+            className={`${styles.statCard} ${statusFilter === 'all' ? styles.statCardActive : ''}`}
+            onClick={() => setStatusFilter('all')}
+          >
+            <div className={`${styles.statIcon} ${styles.statIconIndigo}`}>
+              <Users size={20} />
             </div>
-            <div>
-              <div className={styles.statNumber}>{agencies.length}</div>
-              <div className={styles.statTitle}>Total Agencies</div>
+            <div className={styles.statMeta}>
+              <span className={styles.statValue}>{users.length}</span>
+              <span className={styles.statLabel}>Total Users</span>
             </div>
-          </div>
+          </button>
 
-          <div className={styles.statCard}>
-            <div className={`${styles.statIcon} ${styles.sage}`}>
-              <Check size={22} />
+          <button
+            type="button"
+            className={`${styles.statCard} ${statusFilter === 'pending' ? styles.statCardActive : ''}`}
+            onClick={() => setStatusFilter('pending')}
+          >
+            <div className={`${styles.statIcon} ${styles.statIconAmber}`}>
+              <Clock size={20} />
             </div>
-            <div>
-              <div className={styles.statNumber}>
-                {agencies.filter((a) => a.status === 'active').length}
-              </div>
-              <div className={styles.statTitle}>Active Subscriptions</div>
+            <div className={styles.statMeta}>
+              <span className={styles.statValue}>{pendingCount}</span>
+              <span className={styles.statLabel}>Pending Approval</span>
             </div>
-          </div>
+          </button>
 
-          <div className={styles.statCard}>
-            <div className={styles.statIcon}>
-              <Users size={22} />
+          <button
+            type="button"
+            className={`${styles.statCard} ${statusFilter === 'approved' ? styles.statCardActive : ''}`}
+            onClick={() => setStatusFilter('approved')}
+          >
+            <div className={`${styles.statIcon} ${styles.statIconEmerald}`}>
+              <CheckCircle2 size={20} />
             </div>
-            <div>
-              <div className={styles.statNumber}>
-                {agencies.reduce((acc, a) => acc + (a.teamMembers?.length || 1), 0)}
-              </div>
-              <div className={styles.statTitle}>Total Team Members</div>
+            <div className={styles.statMeta}>
+              <span className={styles.statValue}>{approvedCount}</span>
+              <span className={styles.statLabel}>Approved Users</span>
             </div>
-          </div>
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.statCard} ${statusFilter === 'rejected' ? styles.statCardActive : ''}`}
+            onClick={() => setStatusFilter('rejected')}
+          >
+            <div className={`${styles.statIcon} ${styles.statIconRose}`}>
+              <Ban size={20} />
+            </div>
+            <div className={styles.statMeta}>
+              <span className={styles.statValue}>{blockedCount}</span>
+              <span className={styles.statLabel}>Rejected / Suspended</span>
+            </div>
+          </button>
         </div>
 
-        {/* Provisioned Credentials Banner */}
-        {recentCreds && (
-          <div className={styles.noticeCard}>
-            <div className={styles.noticeBody}>
-              <div className={styles.noticeTitle}>
-                <Check size={18} /> Agency Created Successfully!
-              </div>
-              <p style={{ fontSize: '0.85rem' }}>
-                Hand off these credentials to the agency owner (
-                <strong>{recentCreds.ownerName}</strong> &bull; {recentCreds.ownerEmail}):
-              </p>
-              <div className={styles.credPills}>
-                <div>
-                  Email: <span className={styles.pillCode}>{recentCreds.ownerEmail}</span>
-                </div>
-                <div>
-                  Password: <span className={styles.pillCode}>{recentCreds.password}</span>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <button
-                onClick={() =>
-                  copyToClipboard(
-                    `Delta Content Manager - Agency Login Credentials\nEmail: ${recentCreds.ownerEmail}\nPassword: ${recentCreds.password}\nOwner: ${recentCreds.ownerName}`,
-                    'banner'
-                  )
-                }
-                className={styles.copyNoticeBtn}
-              >
-                {copiedKey === 'banner' ? <Check size={16} /> : <Copy size={16} />}
-                {copiedKey === 'banner' ? 'Copied!' : 'Copy Credentials'}
-              </button>
-              <button
-                onClick={() => setRecentCreds(null)}
-                style={{ color: 'var(--text-tertiary)', padding: 4 }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Search & Actions */}
         <div className={styles.toolbar}>
-          <div className={styles.searchWrap}>
-            <Search size={16} color="var(--text-tertiary)" />
+          <div className={styles.filterTabs} role="tablist" aria-label="Filter users by status">
+            {['all', 'pending', 'approved', 'rejected', 'suspended'].map((st) => (
+              <button
+                key={st}
+                role="tab"
+                aria-selected={statusFilter === st}
+                onClick={() => setStatusFilter(st)}
+                className={`${styles.filterTab} ${statusFilter === st ? styles.filterTabActive : ''}`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          <div className={styles.searchBar}>
+            <Search size={16} aria-hidden="true" />
             <input
-              type="text"
-              className={styles.searchInput}
-              placeholder="Search by agency name, ID, or owner email..."
+              type="search"
+              aria-label="Search users"
+              placeholder="Search by name or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-
-          <button onClick={loadAgencies} className={styles.logoutBtn}>
-            <RefreshCw size={14} className={loading ? 'spin' : ''} />
-            Refresh
-          </button>
         </div>
 
-        {/* Agencies Table */}
-        <div className={styles.tableWrap}>
+        <div className={styles.tableWrapper}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Agency</th>
-                <th>Agency ID</th>
-                <th>Owner Details</th>
-                <th>Security (DB)</th>
-                <th>Tier & Limits</th>
+                <th>User</th>
+                <th>Email</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th>Brands</th>
+                <th>Requested</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((agency) => {
-                const isPassShown = !!revealed[agency.agencyId];
-
-                return (
-                  <tr key={agency._id || agency.agencyId}>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className={styles.emptyState}>
+                    {loading ? 'Loading users...' : 'No users found matching your filter.'}
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((user) => (
+                  <tr key={user.id || user._id}>
                     <td>
-                      <div className={styles.agencyCell}>
-                        <div className={styles.agencyAvatar}>
-                          {agency.name?.charAt(0).toUpperCase() || 'A'}
-                        </div>
-                        <div>
-                          <div className={styles.agencyName}>{agency.name}</div>
-                          <div className={styles.agencyMembers}>
-                            {agency.teamMembers?.length || 1} team members
+                      <div className={styles.userCell}>
+                        {user.avatar ? (
+                          <img src={user.avatar} alt={user.name} className={styles.avatarImg} />
+                        ) : (
+                          <div className={styles.avatarFallback}>
+                            {(user.name || user.email || '?')[0].toUpperCase()}
                           </div>
-                        </div>
+                        )}
+                        <span className={styles.userName}>{user.name || 'Unnamed User'}</span>
                       </div>
                     </td>
-
+                    <td className={styles.userEmail}>{user.email}</td>
                     <td>
-                      <span className={styles.agencyIdPill}>
-                        {agency.agencyId}
-                        <button
-                          onClick={() => copyToClipboard(agency.agencyId, `id-${agency.agencyId}`)}
-                          className={styles.copyIconBtn}
-                          title="Copy Agency ID"
-                        >
-                          {copiedKey === `id-${agency.agencyId}` ? (
-                            <Check size={14} color="var(--accent-secondary)" />
-                          ) : (
-                            <Copy size={14} />
-                          )}
-                        </button>
+                      <span className={`${styles.statusBadge} ${styles[`status_${user.status}`] || ''}`}>
+                        {user.status}
                       </span>
                     </td>
-
-                    <td>
-                      <div>
-                        <div style={{ fontWeight: 600 }}>{agency.ownerName}</div>
-                        <div style={{ fontSize: '0.76rem', color: 'var(--text-tertiary)' }}>
-                          {agency.ownerEmail}
-                        </div>
-                      </div>
+                    <td>{user.brandsCount ?? 0}</td>
+                    <td className={styles.userEmail}>
+                      {user.requestedAt ? new Date(user.requestedAt).toLocaleDateString() : '—'}
                     </td>
-
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontFamily: 'monospace', fontSize: '0.84rem' }}>
-                          {isPassShown ? (agency.plainPassword || agency.password) : '••••••••'}
-                        </span>
+                      <div className={styles.actionsCell}>
+                        {user.status !== 'approved' && (
+                          <button
+                            onClick={() => handleUpdateStatus(user.id || user._id, 'approved', user.email)}
+                            className={`${styles.actionBtn} ${styles.approveBtn}`}
+                          >
+                            <Check size={14} /> Approve
+                          </button>
+                        )}
+                        {user.status === 'pending' && (
+                          <button
+                            onClick={() => handleUpdateStatus(user.id || user._id, 'rejected', user.email)}
+                            className={`${styles.actionBtn} ${styles.rejectBtn}`}
+                          >
+                            <X size={14} /> Reject
+                          </button>
+                        )}
+                        {user.status === 'approved' && (
+                          <button
+                            onClick={() => handleUpdateStatus(user.id || user._id, 'suspended', user.email)}
+                            className={`${styles.actionBtn} ${styles.suspendBtn}`}
+                          >
+                            <Ban size={14} /> Suspend
+                          </button>
+                        )}
                         <button
-                          type="button"
-                          onClick={() =>
-                            setRevealed((prev) => ({
-                              ...prev,
-                              [agency.agencyId]: !prev[agency.agencyId],
-                            }))
-                          }
-                          className={styles.copyIconBtn}
-                          title={isPassShown ? 'Hide Password' : 'Show Decrypted Password'}
+                          onClick={() => handleDeleteUser(user.id || user._id, user.email)}
+                          className={styles.deleteBtn}
+                          aria-label={`Delete ${user.email}`}
+                          title="Delete User"
                         >
-                          {isPassShown ? <EyeOff size={14} /> : <Eye size={14} />}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => copyToClipboard(agency.plainPassword || agency.password, `pass-${agency.agencyId}`)}
-                          className={styles.copyIconBtn}
-                          title="Copy Password"
-                        >
-                          {copiedKey === `pass-${agency.agencyId}` ? (
-                            <Check size={14} color="var(--accent-secondary)" />
-                          ) : (
-                            <Copy size={14} />
-                          )}
-                        </button>
-                      </div>
-                      <div style={{ fontSize: '0.68rem', color: 'var(--accent-secondary)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 3 }}>
-                        <Check size={10} /> Encrypted (AES-256)
-                      </div>
-                    </td>
-
-                    <td>
-                      <div style={{ fontWeight: 600, fontSize: '0.84rem' }}>{agency.tier}</div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)' }}>
-                        Max {agency.brandsLimit} Brands
-                      </div>
-                    </td>
-
-                    <td>
-                      <span
-                        className={`${styles.statusPill} ${
-                          agency.status === 'active' ? styles.statusActive : styles.statusSuspended
-                        }`}
-                      >
-                        {agency.status === 'active' ? 'Active' : 'Suspended'}
-                      </span>
-                    </td>
-
-                    <td>
-                      <div className={styles.actions}>
-                        <button
-                          onClick={() => handleResetPassword(agency)}
-                          className={styles.actionBtn}
-                          title="Reset Password (Generates fresh temporary password)"
-                        >
-                          <Key size={14} />
-                        </button>
-                        <button
-                          onClick={() => toggleStatus(agency)}
-                          className={styles.actionBtn}
-                          title="Toggle Active/Suspended"
-                        >
-                          <RefreshCw size={14} />
-                        </button>
-                        <button
-                          onClick={() =>
-                            handleDelete(agency._id || agency.agencyId, agency.name)
-                          }
-                          className={`${styles.actionBtn} ${styles.danger}`}
-                          title="Delete Agency"
-                        >
-                          <Trash2 size={14} />
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </td>
                   </tr>
-                );
-              })}
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </main>
-
-      {/* Create Agency Modal */}
-      {isCreateOpen && (
-        <div className={styles.modalBackdrop}>
-          <div className={styles.modal}>
-            <div className={styles.modalHeader}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Building2 size={20} color="var(--accent-primary)" />
-                <h3 className={styles.modalTitle}>Provision New Agency</h3>
-              </div>
-              <button
-                onClick={() => setIsCreateOpen(false)}
-                className={styles.cancelBtn}
-                style={{ padding: 4 }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateAgency} className={styles.modalForm}>
-              {formError && (
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    backgroundColor: 'rgba(184, 93, 85, 0.15)',
-                    border: '1px solid var(--accent-rose)',
-                    borderRadius: 'var(--radius-sm)',
-                    color: 'var(--accent-rose)',
-                    fontSize: '0.82rem',
-                  }}
-                >
-                  {formError}
-                </div>
-              )}
-
-              <div className={styles.formGroup}>
-                <label className={styles.formLabel}>Agency Company Name *</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  placeholder="e.g. Apex Media Agency"
-                  value={agencyName}
-                  onChange={(e) => setAgencyName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Owner Full Name *</label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="e.g. Alex Rivera"
-                    value={ownerName}
-                    onChange={(e) => setOwnerName(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Owner Email Address *</label>
-                  <input
-                    type="email"
-                    className={styles.formInput}
-                    placeholder="alex@apexmedia.io"
-                    value={ownerEmail}
-                    onChange={(e) => setOwnerEmail(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className={styles.formGroup}>
-                <label className={styles.formLabel}>
-                  Custom Password (Optional - leave blank to auto-generate)
-                </label>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <input
-                    type={showModalPass ? 'text' : 'password'}
-                    className={styles.formInput}
-                    placeholder="Leave empty for auto-generated 8-character password"
-                    value={customPassword}
-                    onChange={(e) => setCustomPassword(e.target.value)}
-                    style={{ width: '100%', paddingRight: 40 }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowModalPass(!showModalPass)}
-                    style={{
-                      position: 'absolute',
-                      right: 12,
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--text-tertiary)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                    }}
-                    title={showModalPass ? 'Hide password' : 'Show password'}
-                  >
-                    {showModalPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Subscription Tier</label>
-                  <select
-                    className={styles.formInput}
-                    value={tier}
-                    onChange={(e) => setTier(e.target.value)}
-                  >
-                    <option value="Starter">Starter</option>
-                    <option value="Agency Pro">Agency Pro</option>
-                    <option value="Enterprise">Enterprise</option>
-                  </select>
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Brand Limit</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="500"
-                    className={styles.formInput}
-                    value={brandsLimit}
-                    onChange={(e) => setBrandsLimit(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className={styles.modalFooter} style={{ margin: '10px -24px -24px -24px' }}>
-                <button
-                  type="button"
-                  onClick={() => setIsCreateOpen(false)}
-                  className={styles.cancelBtn}
-                >
-                  Cancel
-                </button>
-                <button type="submit" disabled={isSubmitting} className={styles.submitBtn}>
-                  {isSubmitting ? 'Creating Agency...' : 'Provision Agency & Generate ID'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
-

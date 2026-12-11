@@ -11,13 +11,11 @@ import {
 import { usePlannerStore } from '../../store/usePlannerStore';
 import InstagramFeed from './instagram-grid/InstagramFeed';
 import ContentCalendar from './calendar/ContentCalendar';
-import ContentInventory from './inventory/ContentInventory';
 import Header from '../navigation/Header';
 import PostEditorModal from './editor/PostEditorModal';
 import ExportModal from './components/ExportModal';
 import CreateBrandModal from '../brands/CreateBrandModal';
 import ImportSpreadsheetModal from '../spreadsheet-import/ImportSpreadsheetModal';
-import SheetSyncModal from '../spreadsheet-sync/SheetSyncModal';
 import styles from './ContentPlanner.module.css';
 
 export default function ContentPlanner() {
@@ -141,16 +139,12 @@ export default function ContentPlanner() {
           <div className={styles.calendarColumn}>
             <ContentCalendar />
           </div>
-
-          {/* Section 3: Deliverables Inventory Drawer */}
-          <ContentInventory />
         </div>
 
         {/* Global Modals */}
         <PostEditorModal />
         <CreateBrandModal isOpen={isCreateBrandOpen} onClose={closeCreateBrand} />
         <ImportSpreadsheetModal isOpen={isImportModalOpen} onClose={closeImportModal} />
-        <SheetSyncModal />
         <ExportModal
           isOpen={isExportOpen}
           onClose={() => setIsExportOpen(false)}

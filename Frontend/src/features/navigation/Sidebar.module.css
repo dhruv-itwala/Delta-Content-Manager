@@ -30,13 +30,13 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--accent-primary), #D48B65);
+  background: linear-gradient(135deg, var(--accent-primary), #6366F1);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
   flex-shrink: 0;
-  box-shadow: 0 2px 10px rgba(182, 107, 69, 0.3);
+  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.3);
 }
 
 .appTitle {
@@ -364,9 +364,9 @@
   font-size: 0.68rem;
   font-weight: 700;
   padding: 2px 7px;
-  background-color: rgba(182, 107, 69, 0.15);
+  background-color: rgba(79, 70, 229, 0.15);
   color: var(--accent-primary);
-  border: 1px solid rgba(182, 107, 69, 0.3);
+  border: 1px solid rgba(79, 70, 229, 0.3);
   border-radius: var(--radius-full);
 }
 
@@ -465,7 +465,7 @@
   padding: 9px;
   background-color: var(--accent-primary-subtle);
   color: var(--accent-primary);
-  border: 1px solid rgba(182, 107, 69, 0.3);
+  border: 1px solid rgba(79, 70, 229, 0.3);
   border-radius: var(--radius-md);
   font-size: 0.82rem;
   font-weight: 600;
@@ -634,9 +634,9 @@
 }
 
 .role_owner {
-  background-color: rgba(182, 107, 69, 0.2);
-  color: #D48B65;
-  border: 1px solid rgba(182, 107, 69, 0.4);
+  background-color: rgba(79, 70, 229, 0.2);
+  color: #6366F1;
+  border: 1px solid rgba(79, 70, 229, 0.4);
 }
 
 .role_manager {
@@ -652,9 +652,9 @@
 }
 
 .role_viewer {
-  background-color: rgba(100, 117, 104, 0.2);
+  background-color: rgba(5, 150, 105, 0.2);
   color: var(--accent-secondary);
-  border: 1px solid rgba(100, 117, 104, 0.4);
+  border: 1px solid rgba(5, 150, 105, 0.4);
 }
 
 

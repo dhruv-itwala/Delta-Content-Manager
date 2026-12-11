@@ -1,280 +1,256 @@
-import { Agency } from '../models/Agency.js';
 import { Admin } from '../models/Admin.js';
+import { User } from '../models/User.js';
 import { Brand } from '../models/Brand.js';
-import { encryptString, decryptString, isEncrypted } from '../services/encryptionService.js';
-
-// In-memory fallback if MongoDB connection is unavailable
-const memoryAgencies = [];
-
-function generateAgencyId() {
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `AGC-${num}`;
-}
-
-function generatePassword() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  let pass = '';
-  for (let i = 0; i < 8; i++) {
-    pass += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return pass;
-}
-
-export const ensureSuperAdmin = async () => {
-  const adminUsername = process.env.SUPERADMIN_USERNAME;
-  const adminEmail = process.env.SUPERADMIN_EMAIL;
-  const adminPassword = process.env.SUPERADMIN_PASSWORD;
-
-  if (!adminUsername || !adminPassword) {
-    return;
-  }
-
-  try {
-    const existing = await Admin.findOne({
-      $or: [{ username: adminUsername.toLowerCase() }, { email: (adminEmail || '').toLowerCase() }],
-    });
-    if (!existing) {
-      await Admin.create({
-        username: adminUsername.toLowerCase(),
-        email: (adminEmail || `${adminUsername}@agency.local`).toLowerCase(),
-        password: adminPassword, // Encrypted by Admin model pre-save hook
-        role: 'superadmin',
-      });
-      console.log('[SuperAdmin] Successfully provisioned superadmin account from environment configuration');
-    }
-  } catch (err) {
-    console.warn('[SuperAdmin Notice] Could not provision superadmin:', err.message);
-  }
-};
+import { ContentItem } from '../models/ContentItem.js';
+import { CalendarPlan } from '../models/CalendarPlan.js';
+import { CalendarAssignment } from '../models/CalendarAssignment.js';
+import { MediaAsset } from '../models/MediaAsset.js';
+import { ActivityLog } from '../models/ActivityLog.js';
+import { ROLES } from '../config/permissions.js';
+import {
+  migrateCredentialCas,
+  CURRENT_PASSWORD_SCHEME,
+} from '../services/passwordService.js';
+import {
+  createSession,
+  rotateRefreshToken,
+  revokeSession,
+  revokePrincipalSessions,
+} from '../services/sessionService.js';
 
 export const adminLogin = async (req, res) => {
   try {
-    const { username, password } = req.body;
-    if (!username || !password) {
-      return res.status(400).json({ message: 'Username/Email and Password are required' });
+    const { username, email, password } = req.body;
+    const identifier = (email || username || '').trim().toLowerCase();
+    const cleanPass = (password || '').trim();
+
+    if (!identifier || !cleanPass) {
+      return res.status(400).json({ message: 'Email/Username and Password are required.' });
     }
 
-    const cleanUser = username.trim().toLowerCase();
-    const cleanPass = password.trim();
+    const admin = await Admin.findOne({
+      $or: [{ email: identifier }, { username: identifier }],
+    });
 
-    let admin = null;
-    try {
-      admin = await Admin.findOne({
-        $or: [{ username: cleanUser }, { email: cleanUser }],
-      });
-    } catch {
-      // Database query error handled below
+    if (!admin) {
+      return res.status(401).json({ message: 'Invalid Super Admin credentials.' });
     }
 
-    let isAuthenticated = false;
-
-    if (admin) {
-      isAuthenticated = admin.comparePassword(cleanPass);
-    } else if (
-      process.env.SUPERADMIN_USERNAME &&
-      process.env.SUPERADMIN_PASSWORD &&
-      (cleanUser === process.env.SUPERADMIN_USERNAME.toLowerCase() ||
-        (process.env.SUPERADMIN_EMAIL && cleanUser === process.env.SUPERADMIN_EMAIL.toLowerCase())) &&
-      cleanPass === process.env.SUPERADMIN_PASSWORD
-    ) {
-      isAuthenticated = true;
-      admin = {
-        username: process.env.SUPERADMIN_USERNAME.toLowerCase(),
-        email: process.env.SUPERADMIN_EMAIL || `${process.env.SUPERADMIN_USERNAME}@agency.local`,
-        role: 'superadmin',
-      };
+    const isAuthenticated = await admin.comparePassword(cleanPass);
+    if (!isAuthenticated) {
+      return res.status(401).json({ message: 'Invalid Super Admin credentials.' });
     }
 
-    if (!isAuthenticated || !admin) {
-      return res.status(401).json({ message: 'Invalid Super Admin credentials' });
+    if (admin.passwordScheme !== CURRENT_PASSWORD_SCHEME) {
+      try {
+        await migrateCredentialCas({
+          model: Admin,
+          selector: { _id: admin._id },
+          currentStoredPassword: admin.password,
+          currentScheme: admin.passwordScheme,
+          candidatePassword: cleanPass,
+        });
+      } catch {}
     }
+
+    const { accessToken, refreshToken } = await createSession({
+      principalType: 'superadmin',
+      principalId: admin._id,
+      agencyId: null,
+      userAgent: req.headers['user-agent'] || '',
+      ipAddress: req.ip || '',
+    });
+
+    res.cookie('token', accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 15 * 60 * 1000,
+    });
+
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
 
     return res.status(200).json({
       success: true,
-      message: 'Super Admin authenticated successfully',
+      token: accessToken,
       admin: {
+        id: admin._id,
         username: admin.username,
         email: admin.email,
-        role: admin.role || 'superadmin',
+        role: ROLES.SUPERADMIN,
       },
-      token: encryptString(`admin_token_${admin.username}_${Date.now()}`),
     });
   } catch (error) {
-    return res.status(500).json({ message: 'Admin login error', error: error.message });
+    console.error('[adminLogin error]', error);
+    return res.status(500).json({ message: 'Server error during Super Admin login.' });
   }
 };
 
-export const getAgencies = async (req, res) => {
+export const adminRefresh = async (req, res) => {
   try {
-    let agencies = [];
-    try {
-      agencies = await Agency.find().sort({ createdAt: -1 }).lean();
-    } catch {
-      agencies = memoryAgencies;
+    const candidateRefreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+    if (!candidateRefreshToken) {
+      return res.status(401).json({ success: false, message: 'Refresh token missing.' });
     }
 
-    if (!agencies || agencies.length === 0) {
-      agencies = memoryAgencies;
-    }
-
-    // Decrypt passwords for authenticated Super Admin display
-    const formattedAgencies = agencies.map((a) => {
-      let readablePass = a.password;
-      if (isEncrypted(a.password)) {
-        readablePass = decryptString(a.password);
-      }
-      return {
-        ...a,
-        plainPassword: readablePass,
-        isEncryptedInDB: isEncrypted(a.password),
-      };
+    const { accessToken, refreshToken } = await rotateRefreshToken(candidateRefreshToken, {
+      userAgent: req.headers['user-agent'] || '',
+      ipAddress: req.ip || '',
     });
+
+    res.cookie('token', accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 15 * 60 * 1000,
+    });
+
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.status(200).json({ success: true, token: accessToken });
+  } catch (error) {
+    res.clearCookie('token');
+    res.clearCookie('refreshToken');
+    return res.status(401).json({ success: false, message: error.message || 'Session expired.' });
+  }
+};
+
+export const adminLogout = async (req, res) => {
+  try {
+    if (req.session?._id) {
+      await revokeSession(req.session._id, 'Superadmin logout');
+    }
+  } catch {}
+
+  res.clearCookie('token');
+  res.clearCookie('accessToken');
+  res.clearCookie('refreshToken');
+  return res.status(200).json({ success: true, message: 'Super Admin logged out successfully.' });
+};
+
+/**
+ * GET /api/admin/users
+ * Fetches all registered Google users (pending, approved, rejected, suspended) with their brand count.
+ */
+export const getUsers = async (req, res) => {
+  try {
+    const { status } = req.query;
+    const filter = {};
+    if (status && status !== 'all') {
+      filter.status = status;
+    }
+
+    const users = await User.find(filter).sort({ createdAt: -1 }).lean();
+
+    const brandCounts = await Brand.aggregate([
+      { $match: { isActive: true, isDeleting: { $ne: true } } },
+      { $group: { _id: '$ownerId', count: { $sum: 1 } } },
+    ]);
+
+    const countMap = new Map(brandCounts.map((b) => [String(b._id), b.count]));
+
+    const enrichedUsers = users.map((u) => ({
+      ...u,
+      id: u._id,
+      brandsCount: countMap.get(String(u._id)) || 0,
+    }));
 
     return res.status(200).json({
       success: true,
-      count: formattedAgencies.length,
-      agencies: formattedAgencies,
+      count: enrichedUsers.length,
+      users: enrichedUsers,
     });
   } catch (error) {
-    return res.status(500).json({ message: 'Failed to retrieve agencies', error: error.message });
+    console.error('[getUsers error]', error);
+    return res.status(500).json({ message: 'Failed to load users.' });
   }
 };
 
-export const createAgency = async (req, res) => {
-  try {
-    const { name, ownerName, ownerEmail, customPassword, tier, brandsLimit, notes } = req.body;
-
-    if (!name || !ownerName || !ownerEmail) {
-      return res.status(400).json({ message: 'Agency Name, Owner Name, and Owner Email are required' });
-    }
-
-    const agencyId = generateAgencyId();
-    const rawPlainPassword = customPassword?.trim() ? customPassword.trim() : generatePassword();
-
-    // Encrypt password using delta-encrypt-decrypt AES-256-CBC
-    const encryptedPassword = encryptString(rawPlainPassword);
-    const secretToken = encryptString(`sec_tok_${agencyId}_${Date.now()}`);
-
-    const agencyData = {
-      agencyId,
-      name,
-      ownerName,
-      ownerEmail,
-      password: encryptedPassword,
-      secretToken,
-      status: 'active',
-      tier: tier || 'Agency Pro',
-      brandsLimit: Number(brandsLimit) || 20,
-      notes: notes || '',
-      teamMembers: [
-        {
-          id: `tm_${Date.now()}`,
-          name: ownerName,
-          email: ownerEmail,
-          role: 'Agency Admin',
-          status: 'active',
-          addedAt: new Date(),
-        },
-      ],
-      createdAt: new Date(),
-    };
-
-    let createdAgency;
-    try {
-      createdAgency = await Agency.create(agencyData);
-    } catch {
-      createdAgency = {
-        _id: `agency_${Date.now()}`,
-        ...agencyData,
-      };
-      memoryAgencies.unshift(createdAgency);
-    }
-
-    return res.status(201).json({
-      success: true,
-      message: `Agency ${name} created successfully!`,
-      agency: {
-        _id: createdAgency._id,
-        agencyId,
-        name,
-        ownerName,
-        ownerEmail,
-        tier: createdAgency.tier,
-        brandsLimit: createdAgency.brandsLimit,
-        isEncryptedInDB: true,
-      },
-      credentials: {
-        agencyId,
-        password: rawPlainPassword, // Plain password returned once upon creation for admin copy-paste
-        ownerEmail,
-        ownerName,
-        isEncryptedInDB: true,
-      },
-    });
-  } catch (error) {
-    return res.status(500).json({ message: 'Failed to create agency', error: error.message });
-  }
-};
-
-export const updateAgencyStatus = async (req, res) => {
+/**
+ * PATCH /api/admin/users/:id/status
+ * Approves, rejects, or suspends a user access request.
+ */
+export const updateUserStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, tier, brandsLimit, resetPassword } = req.body;
+    const { status } = req.body;
 
-    let updatedAgency = null;
-    const updates = {};
-    if (status) updates.status = status;
-    if (tier) updates.tier = tier;
-    if (brandsLimit) updates.brandsLimit = Number(brandsLimit);
-
-    let newlyGeneratedPassword = null;
-    if (resetPassword) {
-      newlyGeneratedPassword = generatePassword();
-      updates.password = encryptString(newlyGeneratedPassword);
+    if (!['pending', 'approved', 'rejected', 'suspended'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid status value.' });
     }
 
-    try {
-      updatedAgency = await Agency.findByIdAndUpdate(id, updates, { new: true });
-    } catch {
-      const idx = memoryAgencies.findIndex((a) => a._id === id || a.agencyId === id);
-      if (idx !== -1) {
-        memoryAgencies[idx] = { ...memoryAgencies[idx], ...updates };
-        updatedAgency = memoryAgencies[idx];
-      }
+    const update = { status };
+    if (status === 'approved') {
+      update.approvedAt = new Date();
+      update.approvedBy = req.user?.email || req.user?.username || 'superadmin';
     }
 
-    if (!updatedAgency) {
-      return res.status(404).json({ message: 'Agency not found' });
+    const user = await User.findByIdAndUpdate(id, { $set: update }, { new: true });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (status === 'rejected' || status === 'suspended') {
+      await revokePrincipalSessions('user', user._id, `Account ${status} by admin`);
     }
 
     return res.status(200).json({
       success: true,
-      message: 'Agency updated successfully',
-      agency: updatedAgency,
-      ...(newlyGeneratedPassword && { newPassword: newlyGeneratedPassword }),
+      user: {
+        ...user.toObject(),
+        id: user._id,
+      },
     });
   } catch (error) {
-    return res.status(500).json({ message: 'Failed to update agency', error: error.message });
+    console.error('[updateUserStatus error]', error);
+    return res.status(500).json({ message: 'Failed to update user status.' });
   }
 };
 
-export const deleteAgency = async (req, res) => {
+/**
+ * DELETE /api/admin/users/:id
+ * Deletes a user and all brands/content owned by them.
+ */
+export const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
-    try {
-      await Agency.findByIdAndDelete(id);
-    } catch {
-      const idx = memoryAgencies.findIndex((a) => a._id === id || a.agencyId === id);
-      if (idx !== -1) {
-        memoryAgencies.splice(idx, 1);
-      }
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
     }
+
+    await revokePrincipalSessions('user', user._id, 'User deleted by admin');
+
+    const ownedBrandIds = await Brand.find({ ownerId: user._id }).distinct('_id');
+    if (ownedBrandIds.length > 0) {
+      await Promise.all([
+        CalendarAssignment.deleteMany({ brandId: { $in: ownedBrandIds } }),
+        ContentItem.deleteMany({ brandId: { $in: ownedBrandIds } }),
+        CalendarPlan.deleteMany({ brandId: { $in: ownedBrandIds } }),
+        MediaAsset.deleteMany({ brandId: { $in: ownedBrandIds } }),
+        ActivityLog.deleteMany({ brandId: { $in: ownedBrandIds } }),
+        Brand.deleteMany({ _id: { $in: ownedBrandIds } }),
+      ]);
+    }
+
+    await User.findByIdAndDelete(id);
 
     return res.status(200).json({
       success: true,
-      message: 'Agency removed successfully',
+      message: `User "${user.email}" and associated brands deleted.`,
     });
   } catch (error) {
-    return res.status(500).json({ message: 'Failed to delete agency', error: error.message });
+    console.error('[deleteUser error]', error);
+    return res.status(500).json({ message: 'Failed to delete user.' });
   }
 };

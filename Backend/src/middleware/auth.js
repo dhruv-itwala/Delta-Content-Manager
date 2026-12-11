@@ -1,309 +1,165 @@
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
-import { Agency } from '../models/Agency.js';
-import { Membership } from '../models/Membership.js';
+import { Admin } from '../models/Admin.js';
+import { ROLES, hasCapability } from '../config/permissions.js';
+import { requireBrandWorkspace } from './tenantIsolation.js';
+import { validateSession, getJwtSecret } from '../services/sessionService.js';
 
+/**
+ * Authoritative authentication middleware.
+ * Verifies JWT token, validates state-backed session, and loads current active principal from MongoDB.
+ */
 export const authenticate = async (req, res, next) => {
   try {
-    let token = req.cookies?.token;
+    let token = req.cookies?.token || req.cookies?.accessToken;
 
     if (!token && req.headers.authorization?.startsWith('Bearer ')) {
       token = req.headers.authorization.split(' ')[1];
     }
 
-    // Support explicit Agency ID header
-    if (!token && req.headers['x-agency-id']) {
-      const cleanAgencyId = req.headers['x-agency-id'].trim().toUpperCase();
-      let agency = null;
-      try {
-        agency = await Agency.findOne({ agencyId: cleanAgencyId });
-      } catch (e) {}
-
-      if (agency) {
-        req.agency = agency;
-        req.user = {
-          _id: agency._id,
-          id: agency._id,
-          name: agency.ownerName,
-          email: agency.ownerEmail,
-          role: 'agency_admin',
-        };
-        return next();
-      }
-    }
-
     if (!token) {
-      return res.status(401).json({ message: 'Authentication required. No token provided.' });
-    }
-
-    // Support simple agency token strings (e.g. agency_AGC-1234_session)
-    if (typeof token === 'string' && token.startsWith('agency_')) {
-      const parts = token.split('_');
-      const agcId = parts[1];
-      if (agcId) {
-        let agency = null;
-        try {
-          agency = await Agency.findOne({ agencyId: agcId.toUpperCase() });
-        } catch (e) {}
-
-        if (agency) {
-          req.agency = agency;
-          req.user = {
-            _id: agency._id,
-            id: agency._id,
-            name: agency.ownerName,
-            email: agency.ownerEmail,
-            role: 'agency_admin',
-          };
-          return next();
-        }
-      }
+      return res.status(401).json({ success: false, message: 'Authentication required. No token provided.' });
     }
 
     let decoded;
     try {
-      decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET || 'super_secret_visual_content_studio_jwt_key_2027'
-      );
+      decoded = jwt.verify(token, getJwtSecret());
     } catch (err) {
       res.clearCookie('token');
-      return res.status(401).json({ message: 'Invalid or expired token. Please log in again.' });
+      res.clearCookie('accessToken');
+      return res.status(401).json({ success: false, message: 'Invalid or expired token. Please log in again.' });
     }
 
-    // 1. Check if token belongs to an Agency
-    if (decoded.isAgency || decoded.agencyId || decoded.agencyDbId) {
-      let agency = null;
-      try {
-        if (decoded.agencyDbId) {
-          agency = await Agency.findById(decoded.agencyDbId);
-        }
-        if (!agency && decoded.agencyId) {
-          agency = await Agency.findOne({ agencyId: decoded.agencyId.toUpperCase() });
-        }
-      } catch (e) {}
-
-      if (agency) {
-        req.agency = agency;
-        req.user = {
-          _id: agency._id,
-          id: decoded.userId || agency._id,
-          userId: decoded.userId || agency._id,
-          agencyId: agency._id,
-          name: decoded.name || agency.ownerName,
-          email: decoded.email || agency.ownerEmail,
-          role: decoded.role || (decoded.isOwner ? 'owner' : 'viewer'),
-          isOwner: Boolean(decoded.isOwner),
-          brandAccess: Array.isArray(decoded.brandAccess) ? decoded.brandAccess : [],
-        };
-        return next();
+    // State-backed session validation
+    if (decoded.sessionId) {
+      const activeSession = await validateSession(decoded.sessionId);
+      if (!activeSession) {
+        res.clearCookie('token');
+        res.clearCookie('accessToken');
+        res.clearCookie('refreshToken');
+        return res.status(401).json({
+          success: false,
+          message: 'Session has been revoked or expired. Please log in again.',
+        });
       }
+      req.session = activeSession;
     }
 
-    // 2. Check if token belongs to Super Admin
-    if (decoded.role === 'superadmin' || decoded.isAdmin) {
-      req.user = {
-        _id: decoded.userId || 'superadmin',
-        username: decoded.username || 'admin',
-        role: 'superadmin',
+    // 1. Super Admin Authentication
+    if (decoded.role === ROLES.SUPERADMIN || decoded.principalType === 'superadmin') {
+      let admin = null;
+      try {
+        const adminId = decoded.sub || decoded.userId;
+        if (adminId && String(adminId).match(/^[0-9a-fA-F]{24}$/)) {
+          admin = await Admin.findById(adminId).select('-password');
+        } else if (decoded.username) {
+          admin = await Admin.findOne({ username: decoded.username }).select('-password');
+        }
+      } catch {}
+
+      if (!admin) {
+        return res.status(401).json({ success: false, message: 'Admin account not found.' });
+      }
+
+      req.principal = {
+        type: 'superadmin',
+        userId: admin._id,
+        username: admin.username,
+        email: admin.email,
+        role: ROLES.SUPERADMIN,
       };
+
+      req.user = {
+        _id: admin._id,
+        id: admin._id,
+        username: admin.username,
+        email: admin.email,
+        role: ROLES.SUPERADMIN,
+      };
+
       return next();
     }
 
-    // 3. Check regular User
-    if (decoded.userId) {
-      let user = null;
-      try {
-        user = await User.findById(decoded.userId).select('-password');
-      } catch (e) {}
-
-      if (user) {
-        req.user = user;
-        return next();
-      }
+    // 2. Individual User Authentication (Google Login)
+    const userId = decoded.sub || decoded.userId;
+    if (!userId || !String(userId).match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(401).json({ success: false, message: 'Invalid user token.' });
     }
 
-    // Stale or deleted user account: clear cookie so browser stops sending poisoned token
-    res.clearCookie('token');
-    return res.status(401).json({ message: 'Session expired or user account not found. Please log in again.' });
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'User account not found.' });
+    }
+
+    if (user.status === 'rejected' || user.status === 'suspended') {
+      return res.status(403).json({
+        success: false,
+        message: `Account access is ${user.status}. Please contact the administrator.`,
+      });
+    }
+
+    const effectiveRole = user.status === 'approved' ? ROLES.USER : ROLES.BRAND_VIEWER;
+
+    req.principal = {
+      type: 'user',
+      userId: user._id,
+      email: user.email,
+      name: user.name,
+      avatar: user.avatar,
+      status: user.status,
+      role: effectiveRole,
+    };
+
+    req.user = {
+      _id: user._id,
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      avatar: user.avatar,
+      status: user.status,
+      role: effectiveRole,
+    };
+
+    return next();
   } catch (error) {
-    res.clearCookie('token');
-    return res.status(401).json({ message: 'Authentication error.', error: error.message });
+    console.error('[Auth Error]', error);
+    return res.status(401).json({ success: false, message: 'Invalid or expired authentication token.' });
   }
 };
 
 export const optionalAuthenticate = async (req, res, next) => {
   try {
-    let token = req.cookies?.token;
-
+    let token = req.cookies?.token || req.cookies?.accessToken;
     if (!token && req.headers.authorization?.startsWith('Bearer ')) {
       token = req.headers.authorization.split(' ')[1];
     }
 
-    if (!token && req.headers['x-agency-id']) {
-      const cleanAgencyId = req.headers['x-agency-id'].trim().toUpperCase();
-      try {
-        const agency = await Agency.findOne({ agencyId: cleanAgencyId });
-        if (agency) {
-          req.agency = agency;
-          req.user = {
-            _id: agency._id,
-            id: agency._id,
-            name: agency.ownerName,
-            email: agency.ownerEmail,
-            role: 'agency_admin',
-          };
-        }
-      } catch (e) {}
+    if (!token) {
       return next();
     }
 
-    if (!token) return next();
-
-    if (typeof token === 'string' && token.startsWith('agency_')) {
-      const parts = token.split('_');
-      const agcId = parts[1];
-      if (agcId) {
-        try {
-          const agency = await Agency.findOne({ agencyId: agcId.toUpperCase() });
-          if (agency) {
-            req.agency = agency;
-            req.user = {
-              _id: agency._id,
-              id: agency._id,
-              name: agency.ownerName,
-              email: agency.ownerEmail,
-              role: 'agency_admin',
-            };
-          }
-        } catch (e) {}
-      }
-      return next();
-    }
-
-    try {
-      const decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET || 'super_secret_visual_content_studio_jwt_key_2027'
-      );
-
-      if (decoded.isAgency || decoded.agencyId || decoded.agencyDbId) {
-        let agency = null;
-        try {
-          if (decoded.agencyDbId) {
-            agency = await Agency.findById(decoded.agencyDbId);
-          }
-          if (!agency && decoded.agencyId) {
-            agency = await Agency.findOne({ agencyId: decoded.agencyId.toUpperCase() });
-          }
-        } catch (e) {}
-
-        if (agency) {
-          req.agency = agency;
-          req.user = {
-            _id: agency._id,
-            id: decoded.userId || agency._id,
-            userId: decoded.userId || agency._id,
-            agencyId: agency._id,
-            name: decoded.name || agency.ownerName,
-            email: decoded.email || agency.ownerEmail,
-            role: decoded.role || (decoded.isOwner ? 'owner' : 'viewer'),
-            isOwner: Boolean(decoded.isOwner),
-            brandAccess: Array.isArray(decoded.brandAccess) ? decoded.brandAccess : [],
-          };
-        }
-      } else if (decoded.role === 'superadmin' || decoded.isAdmin) {
-        req.user = {
-          _id: decoded.userId || 'superadmin',
-          username: decoded.username || 'admin',
-          role: 'superadmin',
-        };
-      } else if (decoded.userId) {
-        const user = await User.findById(decoded.userId).select('-password');
-        if (user) req.user = user;
-      }
-    } catch {
-      // Clear poisoned cookie
-      res.clearCookie('token');
-    }
-
-    next();
+    return authenticate(req, res, next);
   } catch {
-    next();
+    return next();
   }
 };
 
 export const requireRole = (allowedRoles = []) => {
-  return async (req, res, next) => {
-    try {
-      // 1. Superadmin and verified Agency Owner have unrestricted permissions
-      if (
-        req.user?.role === 'superadmin' ||
-        req.user?.isOwner ||
-        req.user?.role === 'owner' ||
-        req.user?.role === 'Agency Owner'
-      ) {
-        return next();
-      }
-
-      // If no restrictions specified, allow
-      if (!allowedRoles || allowedRoles.length === 0) {
-        return next();
-      }
-
-      // 2. Check team member's role against allowed roles
-      const rawRole = (req.user?.role || 'viewer').toLowerCase().trim();
-      const normalizedRole =
-        rawRole.includes('manage') || rawRole === 'admin' ? 'manager' :
-        rawRole.includes('design') ? 'designer' :
-        rawRole.includes('view') ? 'viewer' :
-        rawRole;
-
-      const hasPermission =
-        allowedRoles.includes(normalizedRole) ||
-        allowedRoles.includes(rawRole);
-
-      if (!hasPermission) {
-        return res.status(403).json({
-          message: `Access denied. Your role (${req.user?.role || 'Viewer'}) does not have permission for this action.`,
-        });
-      }
-
-      return next();
-    } catch (error) {
-      return res.status(500).json({ message: 'Permission evaluation error.', error: error.message });
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required.' });
     }
+
+    const userRole = req.user.role;
+    if (userRole === ROLES.SUPERADMIN) return next();
+
+    if (allowedRoles.includes(userRole)) return next();
+
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden: Insufficient permissions for this operation.',
+    });
   };
 };
 
-export const requireBrandAccess = async (req, res, next) => {
-  try {
-    const brandId = req.params.brandId || req.body.brandId || req.query.brandId;
-    if (!brandId) return next();
-
-    // Superadmin and Agency Owner have universal access
-    if (
-      req.user?.role === 'superadmin' ||
-      req.user?.isOwner ||
-      req.user?.role === 'owner' ||
-      req.user?.role === 'Agency Owner'
-    ) {
-      return next();
-    }
-
-    // Team members: Check granular brand restriction if defined
-    if (Array.isArray(req.user?.brandAccess) && req.user.brandAccess.length > 0) {
-      const brandIdStr = brandId.toString();
-      const hasAccess = req.user.brandAccess.some(
-        (id) => id.toString() === brandIdStr
-      );
-      if (!hasAccess) {
-        return res.status(403).json({ message: 'Access denied: You do not have permission for this client brand.' });
-      }
-    }
-
-    return next();
-  } catch (error) {
-    return res.status(500).json({ message: 'Brand access check failed.', error: error.message });
-  }
-};
+export const requireBrandAccess = requireBrandWorkspace;

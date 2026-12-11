@@ -27,7 +27,7 @@
 .loadingBar {
   height: 3px;
   width: 100%;
-  background: linear-gradient(90deg, transparent, var(--terracotta, #B66B45), var(--sage, #647568), transparent);
+  background: linear-gradient(90deg, transparent, var(--terracotta, var(--accent-primary)), var(--sage, var(--accent-emerald)), transparent);
   background-size: 200% 100%;
   animation: loadingShimmer 1.4s infinite linear;
 }
@@ -77,16 +77,16 @@
 }
 
 .otherMonth {
-  background-color: rgba(37, 40, 36, 0.04);
+  background-color: rgba(15, 23, 42, 0.04);
   opacity: 0.65;
 }
 
 .todayCell {
-  background-color: rgba(182, 107, 69, 0.06);
+  background-color: rgba(79, 70, 229, 0.06);
 }
 
 .cellDropTarget {
-  background-color: rgba(182, 107, 69, 0.15) !important;
+  background-color: rgba(79, 70, 229, 0.15) !important;
   outline: 2px dashed var(--accent-primary);
   outline-offset: -2px;
 }
@@ -208,7 +208,7 @@
   width: 100%;
   height: 100%;
   background: linear-gradient(135deg, #2a1f1b, #1b1716);
-  border: 1px solid rgba(182, 107, 69, 0.3);
+  border: 1px solid rgba(79, 70, 229, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -219,7 +219,7 @@
   width: 100%;
   height: 100%;
   background: linear-gradient(135deg, #1e2420, #141715);
-  border: 1px solid rgba(100, 117, 104, 0.3);
+  border: 1px solid rgba(5, 150, 105, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -416,7 +416,7 @@
   width: 100%;
   height: 100%;
   background: linear-gradient(145deg, #271f1b, #191614);
-  border: 1px solid rgba(182, 107, 69, 0.3);
+  border: 1px solid rgba(79, 70, 229, 0.3);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -429,7 +429,7 @@
   width: 100%;
   height: 100%;
   background: linear-gradient(145deg, #1b231d, #131715);
-  border: 1px solid rgba(100, 117, 104, 0.3);
+  border: 1px solid rgba(5, 150, 105, 0.3);
   display: flex;
   flex-direction: column;
   align-items: center;

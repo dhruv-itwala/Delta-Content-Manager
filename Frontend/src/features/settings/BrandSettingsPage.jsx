@@ -74,17 +74,13 @@ export default function BrandSettingsPage() {
     followers: '0',
     followingCount: 0,
     postsCount: 0,
-    googleSheetLink: '',
-    googleServiceAccountJson: '',
-    googleServiceAccountEmail: '',
+    brandEmail: '',
+    googleDriveLink: '',
   });
 
   const [igUrlInput, setIgUrlInput] = useState('');
   const [isScraping, setIsScraping] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isTestingSheet, setIsTestingSheet] = useState(false);
-  const [isSyncingSheet, setIsSyncingSheet] = useState(false);
-  const [copiedEmail, setCopiedEmail] = useState(false);
 
   useEffect(() => {
     if (brand) {
@@ -97,9 +93,8 @@ export default function BrandSettingsPage() {
         followers: brand.followers || '0',
         followingCount: brand.followingCount || 0,
         postsCount: brand.postsCount || 0,
-        googleSheetLink: brand.googleSheetLink || '',
-        googleServiceAccountJson: brand.googleServiceAccountJson || '',
-        googleServiceAccountEmail: brand.googleServiceAccountEmail || '',
+        brandEmail: brand.brandEmail || '',
+        googleDriveLink: brand.googleDriveLink || '',
       });
       setIgUrlInput(brand.handle ? `https://www.instagram.com/${brand.handle.replace(/^@/, '')}` : '');
     }
@@ -161,103 +156,6 @@ export default function BrandSettingsPage() {
     }
   };
 
-  // Handle Service Account JSON Upload
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const parsed = JSON.parse(event.target.result);
-        const email = parsed.client_email || '';
-        setFormData((prev) => ({
-          ...prev,
-          googleServiceAccountJson: JSON.stringify(parsed, null, 2),
-          googleServiceAccountEmail: email || prev.googleServiceAccountEmail,
-        }));
-        toast.success(
-          email
-            ? `Service account key loaded! Email: ${email}`
-            : 'Service account JSON loaded successfully!'
-        );
-      } catch (err) {
-        toast.error('Invalid JSON key file. Please select a valid service-account.json');
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const handleJsonPaste = (val) => {
-    let email = formData.googleServiceAccountEmail;
-    try {
-      const parsed = JSON.parse(val);
-      if (parsed.client_email) {
-        email = parsed.client_email;
-      }
-    } catch {
-      // not full valid json yet, ignore
-    }
-    setFormData((prev) => ({
-      ...prev,
-      googleServiceAccountJson: val,
-      googleServiceAccountEmail: email,
-    }));
-  };
-
-  const handleCopyEmail = () => {
-    const email = formData.googleServiceAccountEmail || 'dcm-service@project.iam.gserviceaccount.com';
-    navigator.clipboard.writeText(email);
-    setCopiedEmail(true);
-    toast.success('Service account email copied! Share your Google Sheet with Editor access.');
-    setTimeout(() => setCopiedEmail(false), 2500);
-  };
-
-  const handleTestConnection = async () => {
-    if (!formData.googleSheetLink) {
-      toast.error('Please enter a Google Sheet URL first.');
-      return;
-    }
-    setIsTestingSheet(true);
-    const toastId = toast.loading('Testing Google Sheet connection...');
-    try {
-      const res = await api.google.testSheetConnection({
-        brandId: brand.id || brand._id || brand.slug,
-        sheetUrl: formData.googleSheetLink,
-        serviceAccount: formData.googleServiceAccountJson,
-        serviceAccountJson: formData.googleServiceAccountJson,
-      });
-      if (res.data?.success) {
-        toast.success(
-          `Connected! Found sheet: "${res.data.sheetTitle || 'Google Sheet'}" (${res.data.tabCount || 1} tabs)`,
-          { id: toastId }
-        );
-      } else {
-        toast.error(res.data?.message || 'Connection failed', { id: toastId });
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to connect to Google Sheet', {
-        id: toastId,
-      });
-    } finally {
-      setIsTestingSheet(false);
-    }
-  };
-
-  const handleSyncNow = async () => {
-    if (!brand.id) return;
-    setIsSyncingSheet(true);
-    const toastId = toast.loading('Syncing latest deliverables from Google Sheet...');
-    try {
-      await autoSyncBrandSheet(brand.id);
-      toast.success('Google Sheet deliverables synced successfully!', { id: toastId });
-    } catch (err) {
-      toast.error(err.message || 'Auto-sync failed', { id: toastId });
-    } finally {
-      setIsSyncingSheet(false);
-    }
-  };
-
   const handleSave = async (e) => {
     e.preventDefault();
     setIsSaving(true);
@@ -288,9 +186,6 @@ export default function BrandSettingsPage() {
       toast.error(err.message || 'Failed to delete brand', { id: toastId });
     }
   };
-
-  const serviceEmail =
-    formData.googleServiceAccountEmail || 'dcm-service@project.iam.gserviceaccount.com';
 
   return (
     <div className={styles.container}>
@@ -470,115 +365,32 @@ export default function BrandSettingsPage() {
           <div className={styles.formGrid}>
             <div className={`${styles.formGroup} ${styles.fullWidth}`}>
               <label className={styles.label}>
-                <FileSpreadsheet size={14} /> Attached Google Spreadsheet Link *
+                Brand Viewer Email ID (Read-Only Brand Access)
+              </label>
+              <input
+                type="email"
+                className={styles.input}
+                value={formData.brandEmail}
+                onChange={(e) => setFormData({ ...formData, brandEmail: e.target.value })}
+                placeholder="client@brand.com"
+              />
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', marginTop: 4 }}>
+                Anyone signing in with Google using this email can view this brand&apos;s calendar &amp; Instagram grid.
+              </span>
+            </div>
+
+            <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+              <label className={styles.label}>
+                <FileSpreadsheet size={14} /> Brand Google Drive Folder Link (Optional)
               </label>
               <input
                 type="url"
                 className={styles.input}
-                value={formData.googleSheetLink}
-                onChange={(e) => setFormData({ ...formData, googleSheetLink: e.target.value })}
-                placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"
+                value={formData.googleDriveLink}
+                onChange={(e) => setFormData({ ...formData, googleDriveLink: e.target.value })}
+                placeholder="https://drive.google.com/drive/folders/..."
               />
             </div>
-
-            <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: '0.4rem',
-                }}
-              >
-                <label className={styles.label}>Google Service Account Key (JSON)</label>
-                <label
-                  htmlFor="serviceAccountUpload"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    fontSize: '0.8rem',
-                    fontWeight: '600',
-                    color: 'var(--terracotta)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Upload size={13} />
-                  <span>Upload .json file</span>
-                </label>
-                <input
-                  id="serviceAccountUpload"
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={handleFileUpload}
-                  style={{ display: 'none' }}
-                />
-              </div>
-
-              <textarea
-                className={styles.textarea}
-                style={{ fontFamily: 'monospace', fontSize: '0.8rem', minHeight: '110px' }}
-                value={formData.googleServiceAccountJson}
-                onChange={(e) => handleJsonPaste(e.target.value)}
-                placeholder='Paste service account JSON here: { "type": "service_account", "client_email": "...", ... }'
-              />
-            </div>
-          </div>
-
-          {/* Service Email Sharing Helper */}
-          <div className={styles.serviceEmailNotice}>
-            <div className={styles.serviceEmailText}>
-              <div className={styles.serviceEmailLabel}>
-                Required Step: Grant Editor Access
-              </div>
-              <div className={styles.serviceEmailCode}>{serviceEmail}</div>
-            </div>
-            <button
-              type="button"
-              className={styles.copyEmailBtn}
-              onClick={handleCopyEmail}
-            >
-              {copiedEmail ? <Check size={14} color="#2e7d32" /> : <Copy size={14} />}
-              <span>{copiedEmail ? 'Copied!' : 'Copy Service Email'}</span>
-            </button>
-          </div>
-
-          {/* Action Row */}
-          <div className={styles.syncActions}>
-            <button
-              type="button"
-              className={styles.testBtn}
-              onClick={handleTestConnection}
-              disabled={isTestingSheet || !formData.googleSheetLink}
-            >
-              <CheckCircle size={15} />
-              {isTestingSheet ? 'Testing Connection...' : 'Test Sheet Connection'}
-            </button>
-
-            {brand.googleSheetLink && (
-              <button
-                type="button"
-                className={styles.testBtn}
-                onClick={handleSyncNow}
-                disabled={isSyncingSheet}
-              >
-                <RefreshCw size={15} className={isSyncingSheet ? 'spin' : ''} />
-                {isSyncingSheet ? 'Syncing...' : 'Sync Deliverables Now'}
-              </button>
-            )}
-
-            {formData.googleSheetLink && (
-              <a
-                href={formData.googleSheetLink}
-                target="_blank"
-                rel="noreferrer"
-                className={styles.testBtn}
-                style={{ marginLeft: 'auto', textDecoration: 'none' }}
-              >
-                <ExternalLink size={14} />
-                Open Live Sheet
-              </a>
-            )}
           </div>
         </div>
       </form>
