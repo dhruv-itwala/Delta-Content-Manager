@@ -1,69 +1,77 @@
 :root {
-  /* Clean Daylight Studio Palette */
-  --bg-app: #F8FAFC;
-  --bg-sidebar: #F1F5F9;
+  /* Core Pinned Palette */
+  --black: #000000;
+  --prussian-blue: #14213D;
+  --orange: #FCA311;
+  --alabaster-grey: #E5E5E5;
+  --white: #FFFFFF;
+
+  /* App Surfaces & Backgrounds */
+  --bg-app: #E5E5E5;
+  --bg-sidebar: #14213D;
   --bg-surface: #FFFFFF;
-  --bg-surface-elevated: #F1F5F9;
+  --bg-surface-elevated: #F5F5F5;
   --bg-card: #FFFFFF;
-  --bg-card-hover: #F8FAFC;
+  --bg-card-hover: #FAFAFA;
   --bg-input: #FFFFFF;
 
   /* Borders */
-  --border-subtle: #E2E8F0;
-  --border-normal: #CBD5E1;
-  --border-strong: #94A3B8;
-  --border-focus: #4F46E5;
+  --border-subtle: rgba(20, 33, 61, 0.12);
+  --border-normal: rgba(20, 33, 61, 0.22);
+  --border-strong: rgba(20, 33, 61, 0.40);
+  --border-focus: #14213D;
 
-  /* Typography (WCAG AA >= 4.5:1) */
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-tertiary: #64748B;
-  --text-disabled: #94A3B8;
+  /* Typography (WCAG AA >= 4.5:1 on white & alabaster) */
+  --text-primary: #000000;
+  --text-secondary: #14213D;
+  --text-tertiary: rgba(20, 33, 61, 0.72);
+  --text-disabled: rgba(20, 33, 61, 0.42);
 
   /* Brand & Semantic Accents */
-  --accent-primary: #4F46E5;
-  --accent-primary-hover: #4338CA;
-  --accent-primary-subtle: #EEF2FF;
-  --accent-glow: rgba(79, 70, 229, 0.18);
+  --accent-primary: #FCA311;
+  --accent-primary-hover: #E08E0B;
+  --accent-primary-text: #14213D;
+  --accent-primary-subtle: rgba(252, 163, 17, 0.16);
+  --accent-glow: rgba(252, 163, 17, 0.28);
 
-  --accent-secondary: #059669;
+  --accent-secondary: #14213D;
   --accent-emerald: #059669;
   --accent-emerald-subtle: #ECFDF5;
-  --accent-violet: #7C3AED;
-  --accent-pink: #DB2777;
-  --accent-cyan: #0284C7;
-  --accent-amber: #D97706;
-  --accent-amber-subtle: #FFFBEB;
+  --accent-violet: #14213D;
+  --accent-pink: #14213D;
+  --accent-cyan: #14213D;
+  --accent-amber: #FCA311;
+  --accent-amber-subtle: rgba(252, 163, 17, 0.16);
   --accent-rose: #DC2626;
   --accent-rose-subtle: #FEF2F2;
 
-  /* Legacy alias support for existing modules */
-  --palette-canvas: #F8FAFC;
-  --palette-surface: #F1F5F9;
-  --palette-text: #0F172A;
-  --palette-terracotta: #4F46E5;
-  --palette-sage: #059669;
-  --terracotta: #4F46E5;
-  --sage: #059669;
-  --charcoal: #0F172A;
+  /* Legacy alias support */
+  --palette-canvas: #E5E5E5;
+  --palette-surface: #FFFFFF;
+  --palette-text: #000000;
+  --palette-terracotta: #FCA311;
+  --palette-sage: #14213D;
+  --terracotta: #FCA311;
+  --sage: #14213D;
+  --charcoal: #14213D;
 
   /* Status Colors */
-  --status-draft: #64748B;
-  --status-in-review: #D97706;
-  --status-ready: #0284C7;
-  --status-scheduled: #4F46E5;
+  --status-draft: #525E75;
+  --status-in-review: #B45309;
+  --status-ready: #14213D;
+  --status-scheduled: #FCA311;
   --status-published: #059669;
 
   /* Dimensions */
-  --sidebar-expanded: 248px;
+  --sidebar-expanded: 252px;
   --sidebar-collapsed: 72px;
   --header-height: 64px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 12px 28px -4px rgba(15, 23, 42, 0.10), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
-  --shadow-xl: 0 24px 40px -8px rgba(15, 23, 42, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px -2px rgba(20, 33, 61, 0.10), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 12px 28px -4px rgba(20, 33, 61, 0.14), 0 4px 8px -2px rgba(0, 0, 0, 0.06);
+  --shadow-xl: 0 24px 40px -8px rgba(0, 0, 0, 0.18);
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -103,12 +111,12 @@ body {
 }
 
 ::selection {
-  background: #E0E7FF;
-  color: #312E81;
+  background: var(--orange);
+  color: var(--black);
 }
 
 input, textarea, select {
-  caret-color: var(--accent-primary);
+  caret-color: var(--prussian-blue);
 }
 
 button, input, select, textarea {
@@ -124,7 +132,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--orange);
   outline-offset: 2px;
 }
 

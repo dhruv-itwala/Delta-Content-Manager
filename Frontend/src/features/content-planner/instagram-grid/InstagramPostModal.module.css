@@ -124,7 +124,7 @@
 }
 
 .carouselNavBtn:hover {
-  background-color: rgba(79, 70, 229, 0.9);
+  background-color: rgba(252, 163, 17, 0.9);
   transform: translateY(-50%) scale(1.08);
 }
 
@@ -302,7 +302,7 @@
   letter-spacing: 0.04em;
   padding: 4px 9px;
   border-radius: 6px;
-  background-color: rgba(79, 70, 229, 0.12);
+  background-color: rgba(252, 163, 17, 0.12);
   color: var(--palette-terracotta, var(--accent-primary));
   flex-shrink: 0;
 }
@@ -395,7 +395,7 @@
 }
 
 .copySmallBtn:hover {
-  background-color: rgba(79, 70, 229, 0.1);
+  background-color: rgba(252, 163, 17, 0.1);
 }
 
 .captionBox {

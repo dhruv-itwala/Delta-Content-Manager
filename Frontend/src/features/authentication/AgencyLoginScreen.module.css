@@ -37,13 +37,10 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--accent-primary), #6366F1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
+  background-color: var(--accent-primary);
+  color: var(--prussian-blue);
   margin-bottom: 14px;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 4px 14px rgba(252, 163, 17, 0.3);
 }
 
 .appName {
@@ -202,12 +199,12 @@
   gap: 8px;
   padding: 12px;
   background-color: var(--accent-primary);
-  color: #fff;
+  color: var(--prussian-blue);
   font-size: 0.92rem;
   font-weight: 700;
   border-radius: var(--radius-md);
   transition: all var(--transition-fast);
-  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.25);
+  box-shadow: 0 2px 10px rgba(252, 163, 17, 0.25);
   cursor: pointer;
 }
 

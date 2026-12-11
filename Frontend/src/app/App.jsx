@@ -14,23 +14,23 @@ import styles from './App.module.css';
 const toastConfig = {
   duration: 3500,
   style: {
-    background: '#FFFFFF',
-    color: '#0F172A',
-    border: '1px solid #E2E8F0',
+    background: '#14213D',
+    color: '#FFFFFF',
+    border: '1px solid rgba(252, 163, 17, 0.45)',
     fontSize: '0.85rem',
-    fontWeight: '500',
+    fontWeight: '600',
     borderRadius: '10px',
-    boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1)',
+    boxShadow: '0 12px 28px -4px rgba(0, 0, 0, 0.25)',
   },
   success: {
     iconTheme: {
-      primary: '#059669',
-      secondary: '#FFFFFF',
+      primary: '#FCA311',
+      secondary: '#14213D',
     },
   },
   error: {
     iconTheme: {
-      primary: '#DC2626',
+      primary: '#EF4444',
       secondary: '#FFFFFF',
     },
   },

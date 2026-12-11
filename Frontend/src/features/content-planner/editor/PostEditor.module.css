@@ -601,8 +601,8 @@
 }
 
 .applyBulkBtn {
-  background: var(--accent-primary);
-  color: #fff;
+  background-color: var(--accent-primary);
+  color: var(--prussian-blue);
   border: none;
   border-radius: var(--radius-sm);
   padding: 6px 14px;

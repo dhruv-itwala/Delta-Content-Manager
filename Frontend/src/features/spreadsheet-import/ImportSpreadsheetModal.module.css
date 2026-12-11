@@ -414,8 +414,8 @@
   align-items: center;
   gap: 8px;
   padding: 9px 18px;
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-violet));
-  color: #fff;
+  background-color: var(--accent-primary);
+  color: var(--prussian-blue);
   font-size: 0.84rem;
   font-weight: 700;
   border-radius: var(--radius-md);
