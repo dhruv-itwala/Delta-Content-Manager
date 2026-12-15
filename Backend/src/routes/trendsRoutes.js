@@ -311,17 +311,21 @@ router.post('/suggestions', authenticate, async (req, res) => {
       trendingHashtags,
     });
   } catch (err) {
-    console.warn('[Trends AI Fallback]', err?.message || 'AI request failed');
+    const errMsg = err?.message || 'AI request failed';
+    console.warn('[Trends AI Fallback]', errMsg);
     const fallback = buildFallbackSuggestions({
       brandName: brandContext.name,
       topic,
       platforms,
     });
+    const isAuthError = errMsg.includes('401') || errMsg.includes('403');
     return res.json({
       success: true,
       source: 'fallback',
       modelUsed: selectedModel,
-      warning: 'AI model unavailable or warming up; showing smart strategy templates.',
+      warning: isAuthError
+        ? 'AI API key rejected (401). Set your full AI_MODEL_API_KEY in Backend/.env; showing smart strategy templates.'
+        : 'AI model unavailable or warming up; showing smart strategy templates.',
       ...fallback,
     });
   } finally {
