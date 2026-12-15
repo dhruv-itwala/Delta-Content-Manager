@@ -3,6 +3,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
 
 import { connectDB } from './config/db.js';
@@ -20,7 +22,9 @@ import adminRoutes from './routes/adminRoutes.js';
 import trendsRoutes from './routes/trendsRoutes.js';
 import { resumePendingBrandDeletions } from './controllers/brandController.js';
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
 app.set('etag', false);
