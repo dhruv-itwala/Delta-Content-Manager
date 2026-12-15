@@ -16,6 +16,7 @@ import PostEditorModal from './editor/PostEditorModal';
 import ExportModal from './components/ExportModal';
 import CreateBrandModal from '../brands/CreateBrandModal';
 import ImportSpreadsheetModal from '../spreadsheet-import/ImportSpreadsheetModal';
+import PostReadyModal from '../publish/PostReadyModal';
 import { PlannerWorkspaceSkeleton } from '../../components/common/Skeletons';
 import styles from './ContentPlanner.module.css';
 
@@ -177,6 +178,7 @@ export default function ContentPlanner() {
 
         {/* Global Modals */}
         <PostEditorModal />
+        <PostReadyModal />
         <CreateBrandModal isOpen={isCreateBrandOpen} onClose={closeCreateBrand} />
         <ImportSpreadsheetModal isOpen={isImportModalOpen} onClose={closeImportModal} />
         <ExportModal

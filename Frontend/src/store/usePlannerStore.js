@@ -217,6 +217,8 @@ export const usePlannerStore = create(
       // Selected item / modal
       selectedContentId: null,
       isEditorOpen: false,
+      editorDraft: null,
+      postReadyItemId: null,
       isCreateBrandOpen: false,
       isImportModalOpen: false,
       isSheetSyncModalOpen: false,
@@ -1021,6 +1023,15 @@ export const usePlannerStore = create(
         set({
           selectedContentId: contentId,
           isEditorOpen: true,
+          editorDraft: null,
+        });
+      },
+
+      openEditorWithDraft: (draft) => {
+        set({
+          selectedContentId: null,
+          isEditorOpen: true,
+          editorDraft: draft || null,
         });
       },
 
@@ -1028,8 +1039,12 @@ export const usePlannerStore = create(
         set({
           selectedContentId: null,
           isEditorOpen: false,
+          editorDraft: null,
         });
       },
+
+      openPostReady: (contentId) => set({ postReadyItemId: contentId }),
+      closePostReady: () => set({ postReadyItemId: null }),
 
       openCreateBrand: () => set({ isCreateBrandOpen: true }),
       closeCreateBrand: () => set({ isCreateBrandOpen: false }),

@@ -181,6 +181,12 @@ const api = {
   activity: {
     getLogs: (params) => apiClient.get('/activity', { params }),
   },
+
+  // Live Trends & Hugging Face AI Suggestions
+  trends: {
+    getLive: (params = {}) => apiClient.get('/trends/live', { params }),
+    generateSuggestions: (data) => apiClient.post('/trends/suggestions', data),
+  },
 };
 
 export { api, apiClient };

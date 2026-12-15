@@ -15,6 +15,7 @@ import {
   ChevronRight,
   ExternalLink,
   Edit3,
+  Send,
 } from 'lucide-react';
 import { resolveMediaInfo, getDownloadUrl } from '../../../utils/mediaResolver';
 import { usePlannerStore } from '../../../store/usePlannerStore';
@@ -23,6 +24,7 @@ import styles from './InstagramPostModal.module.css';
 export default function InstagramPostModal({ item, brand, onClose, onEditInCalendar }) {
   if (!item) return null;
 
+  const { openPostReady } = usePlannerStore();
   const { assignment } = item;
   const mediaList = item.media && item.media.length > 0
     ? item.media
@@ -361,17 +363,33 @@ export default function InstagramPostModal({ item, brand, onClose, onEditInCalen
               <span>● Status: {item.status?.toUpperCase() || 'ASSIGNED'}</span>
             </div>
 
-            <button
-              className={styles.editInCalendarBtn}
-              onClick={() => {
-                onClose();
-                if (onEditInCalendar) onEditInCalendar(item.id);
-              }}
-              title="Edit deliverable details in Calendar"
-            >
-              <Edit3 size={13} />
-              <span>Edit in Calendar</span>
-            </button>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                className={styles.editInCalendarBtn}
+                style={{ background: '#FCA311', color: '#14213D', borderColor: '#14213D', fontWeight: 800 }}
+                onClick={() => {
+                  const targetId = item.id || item._id;
+                  onClose();
+                  if (targetId && openPostReady) openPostReady(targetId);
+                }}
+                title="Open One-Click Post Ready page"
+              >
+                <Send size={13} />
+                <span>One-Click Post</span>
+              </button>
+
+              <button
+                className={styles.editInCalendarBtn}
+                onClick={() => {
+                  onClose();
+                  if (onEditInCalendar) onEditInCalendar(item.id);
+                }}
+                title="Edit deliverable details in Calendar"
+              >
+                <Edit3 size={13} />
+                <span>Edit in Calendar</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

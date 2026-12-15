@@ -12,6 +12,7 @@ import {
   Check,
   LogOut,
   LayoutDashboard,
+  TrendingUp,
 } from 'lucide-react';
 import DeltaLogo from '../../components/common/DeltaLogo';
 import { usePlannerStore } from '../../store/usePlannerStore';
@@ -242,6 +243,15 @@ export default function Sidebar() {
         >
           <LayoutDashboard size={18} className={styles.navIcon} />
           {!isSidebarCollapsed && <span>Dashboard</span>}
+        </button>
+
+        <button
+          className={`${styles.navItem} ${location.pathname === '/trends' ? styles.activeNavItem : ''}`}
+          onClick={() => navigate('/trends')}
+          title="Latest Trends, Hashtags & AI Suggestions"
+        >
+          <TrendingUp size={18} className={styles.navIcon} />
+          {!isSidebarCollapsed && <span>Trends & AI</span>}
         </button>
       </nav>
 

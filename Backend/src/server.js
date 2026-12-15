@@ -17,6 +17,7 @@ import googleRoutes from './routes/googleRoutes.js';
 import instagramRoutes from './routes/instagramRoutes.js';
 import libraryRoutes from './routes/libraryRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import trendsRoutes from './routes/trendsRoutes.js';
 import { resumePendingBrandDeletions } from './controllers/brandController.js';
 
 dotenv.config();
@@ -91,6 +92,7 @@ app.use('/api/activity', activityRoutes);
 app.use('/api/google', googleRoutes);
 app.use('/api/instagram', instagramRoutes);
 app.use('/api/library', libraryRoutes);
+app.use('/api/trends', trendsRoutes);
 
 // Global error handler
 app.use((err, req, res, next) => {

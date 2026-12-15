@@ -6,6 +6,8 @@ import AgencyDashboard from '../features/dashboard/AgencyDashboard';
 import BrandOnboardingPage from '../features/brands/BrandOnboardingPage';
 import ContentPlanner from '../features/content-planner/ContentPlanner';
 import BrandSettingsPage from '../features/settings/BrandSettingsPage';
+import TrendsPage from '../features/trends/TrendsPage';
+import { PostReadyRoutePage } from '../features/publish/PostReadyModal';
 import AgencyLoginScreen from '../features/authentication/AgencyLoginScreen';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { api } from '../services/api';
@@ -76,6 +78,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<AgencyDashboard />} />
+          <Route path="/trends" element={<TrendsPage />} />
+          <Route path="/publish/:contentId" element={<PostReadyRoutePage />} />
           <Route path="/brand-onboard" element={<BrandOnboardingPage />} />
           <Route path="/:brandSlug/content-planner" element={<ContentPlanner />} />
           <Route path="/:brandSlug/setting" element={<BrandSettingsPage />} />

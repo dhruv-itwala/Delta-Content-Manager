@@ -35,6 +35,8 @@ export default function PostEditorModal() {
     isEditorOpen,
     closeEditor,
     selectedContentId,
+    editorDraft,
+    openPostReady,
     contentItems,
     assignments,
     activePlanId,
@@ -109,6 +111,27 @@ export default function PostEditorModal() {
       setPreviewSlideIdx(0);
       setShowBulkPaste(false);
       setBulkText('');
+    } else if (editorDraft) {
+      setFormData({
+        title: editorDraft.title || '',
+        contentType: editorDraft.contentType || 'reel',
+        platforms:
+          Array.isArray(editorDraft.platforms) && editorDraft.platforms.length > 0
+            ? editorDraft.platforms
+            : ['instagram'],
+        status: 'assigned',
+        caption: editorDraft.caption || '',
+        hashtags: Array.isArray(editorDraft.hashtags)
+          ? editorDraft.hashtags.join(', ')
+          : editorDraft.hashtags || '',
+        mediaUrl: '',
+        slides: [''],
+        scheduledDate: format(new Date(), 'yyyy-MM-dd'),
+        publishTime: '12:00',
+      });
+      setPreviewSlideIdx(0);
+      setShowBulkPaste(false);
+      setBulkText('');
     } else {
       setFormData({
         title: '',
@@ -126,7 +149,7 @@ export default function PostEditorModal() {
       setShowBulkPaste(false);
       setBulkText('');
     }
-  }, [existingItem, existingAssignment, selectedContentId]);
+  }, [existingItem, existingAssignment, selectedContentId, editorDraft]);
 
   if (!isEditorOpen) return null;
 
@@ -729,6 +752,21 @@ export default function PostEditorModal() {
               )}
 
               <div className={styles.rightActionGroup}>
+                {isEditing && (
+                  <button
+                    type="button"
+                    className={styles.unscheduleActionBtn}
+                    onClick={() => {
+                      const targetId = existingItem?.id || existingItem?._id || selectedContentId;
+                      closeEditor();
+                      if (targetId && openPostReady) openPostReady(targetId);
+                    }}
+                    style={{ background: '#FCA311', color: '#14213D', borderColor: '#14213D', fontWeight: 800 }}
+                  >
+                    <ExternalLink size={14} />
+                    <span>One-Click Post</span>
+                  </button>
+                )}
                 <button type="button" className={styles.cancelBtn} onClick={closeEditor}>
                   Cancel
                 </button>
