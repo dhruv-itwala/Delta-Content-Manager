@@ -17,7 +17,7 @@ export const getBrandPlans = async (req, res) => {
       query.year = Number(year);
     }
 
-    const plans = await CalendarPlan.find(query).sort({ year: -1, month: -1 });
+    const plans = await CalendarPlan.find(query).sort({ year: -1, month: -1 }).lean();
     res.status(200).json({ success: true, count: plans.length, data: plans });
   } catch (error) {
     res.status(500).json({ message: 'Failed to retrieve plans.', error: error.message });
@@ -51,7 +51,7 @@ export const getAssignments = async (req, res) => {
       query.scheduledDate = { $regex: `^${prefix}` };
     }
 
-    const assignments = await CalendarAssignment.find(query).sort({ sequencePosition: 1 });
+    const assignments = await CalendarAssignment.find(query).sort({ sequencePosition: 1 }).lean();
     res.status(200).json({ success: true, count: assignments.length, data: assignments });
   } catch (error) {
     res.status(500).json({ message: 'Failed to retrieve assignments.', error: error.message });
@@ -66,7 +66,7 @@ export const createPlan = async (req, res) => {
 
     // 1. Atomic Pre-write check: Reject writes if Brand is deleting or inactive
     if (targetBrandId && mongoose.connection.readyState === 1) {
-      const targetBrand = await Brand.findById(targetBrandId).select('isActive isDeleting');
+      const targetBrand = await Brand.findById(targetBrandId).select('isActive isDeleting').lean();
       if (!targetBrand || !targetBrand.isActive || targetBrand.isDeleting) {
         return res.status(403).json({ message: 'Cannot create calendar plan: Brand is inactive or in deleting status.' });
       }

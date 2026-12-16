@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import zlib from 'zlib';
 import mongoose from 'mongoose';
 
 import { connectDB } from './config/db.js';
@@ -27,6 +28,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
+app.disable('x-powered-by');
 app.set('etag', false);
 app.set('trust proxy', process.env.TRUST_PROXY || 'loopback');
 const PORT = process.env.PORT || 5000;
@@ -59,7 +61,34 @@ app.use(
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cookieParser());
-app.use(morgan('dev'));
+app.use(
+  morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev', {
+    skip: (req) => req.path === '/ping' || req.path === '/health',
+  })
+);
+
+// Lightweight gzip compression for JSON responses > 1KB
+app.use((req, res, next) => {
+  const acceptEncoding = req.headers['accept-encoding'] || '';
+  if (!acceptEncoding.includes('gzip')) return next();
+
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    const jsonStr = JSON.stringify(body);
+    if (!jsonStr || jsonStr.length < 1024) {
+      return origJson(body);
+    }
+    zlib.gzip(Buffer.from(jsonStr), (err, compressed) => {
+      if (err) return origJson(body);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.send(compressed);
+    });
+    return res;
+  };
+  next();
+});
 
 // Security headers
 app.use((req, res, next) => {
@@ -104,12 +133,16 @@ app.use('/api/instagram', instagramRoutes);
 app.use('/api/library', libraryRoutes);
 app.use('/api/trends', trendsRoutes);
 
-// Global error handler
+// Global error handler (sanitized in production)
 app.use((err, req, res, next) => {
-  console.error('[Server Error]', err);
-  res.status(err.status || 500).json({
+  console.error('[Server Error]', err?.message || err);
+  const status = err.status || 500;
+  res.status(status).json({
     success: false,
-    message: err.message || 'Internal Server Error',
+    message:
+      process.env.NODE_ENV === 'production' && status >= 500
+        ? 'Internal Server Error'
+        : err.message || 'Internal Server Error',
   });
 });
 

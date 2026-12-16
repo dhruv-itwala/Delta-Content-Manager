@@ -19,14 +19,15 @@ export const getBrands = async (req, res) => {
       _id: { $in: accessibleBrandIds },
       isActive: true,
       isDeleting: { $ne: true },
-    }).sort({ createdAt: 1 });
+    })
+      .sort({ createdAt: 1 })
+      .lean();
 
     const currentUserId = String(req.user?._id || '');
-    const brandData = brands.map((b) => {
-      const obj = b.toObject();
-      obj.isOwner = Boolean(b.ownerId && String(b.ownerId) === currentUserId);
-      return obj;
-    });
+    const brandData = brands.map((b) => ({
+      ...b,
+      isOwner: Boolean(b.ownerId && String(b.ownerId) === currentUserId),
+    }));
 
     res.status(200).json({ success: true, count: brandData.length, data: brandData });
   } catch (error) {

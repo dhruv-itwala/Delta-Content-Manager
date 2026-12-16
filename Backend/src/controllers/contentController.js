@@ -21,7 +21,7 @@ export const getBrandContent = async (req, res) => {
       query.calendarPlanId = planId || calendarPlanId;
     }
 
-    const content = await ContentItem.find(query).sort({ createdAt: -1 });
+    const content = await ContentItem.find(query).sort({ createdAt: -1 }).lean();
     res.status(200).json({ success: true, count: content.length, data: content });
   } catch (error) {
     res.status(500).json({ message: 'Failed to retrieve deliverables.', error: error.message });

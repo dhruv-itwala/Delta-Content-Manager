@@ -99,12 +99,12 @@ export function resolveMediaInfo(rawUrl, contentType = 'single') {
  * through the Backend image proxy with automatic unavatar.io fallback.
  */
 export function resolveAvatarUrl(avatarUrl, handle = '') {
-  const cleanHandle = String(handle || '').replace(/^@/, '').trim();
-  if (!avatarUrl || typeof avatarUrl !== 'string') {
-    return cleanHandle ? `https://unavatar.io/instagram/${encodeURIComponent(cleanHandle)}` : '';
-  }
-  const trimmed = avatarUrl.trim();
-  if (/cdninstagram\.com|fbcdn\.net/i.test(trimmed)) {
+  const cleanHandle = String(handle || '').replace(/^@+/, '').trim();
+  const trimmed = typeof avatarUrl === 'string' ? avatarUrl.trim() : '';
+  const shouldProxy =
+    !trimmed || /cdninstagram\.com|fbcdn\.net|unavatar\.io/i.test(trimmed);
+
+  if (shouldProxy && (trimmed || cleanHandle)) {
     const backendBase = (import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || '')
       .trim()
       .replace(/\/+$/, '');
@@ -115,7 +115,8 @@ export function resolveAvatarUrl(avatarUrl, handle = '') {
       : import.meta.env.PROD
       ? '/api'
       : 'http://localhost:5000/api';
-    const params = new URLSearchParams({ url: trimmed });
+    const params = new URLSearchParams();
+    if (trimmed) params.set('url', trimmed);
     if (cleanHandle) params.set('handle', cleanHandle);
     return `${apiBase}/instagram/image-proxy?${params.toString()}`;
   }

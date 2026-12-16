@@ -48,6 +48,154 @@ function extractInstagramHandle(input) {
   return clean;
 }
 
+/**
+ * Shared public Instagram profile fetcher.
+ * Tries Instagram web_profile_info JSON first, then falls back to HTML og:* meta tags.
+ */
+async function fetchInstagramPublicProfile(cleanHandle) {
+  let name = '';
+  let bio = '';
+  let avatar = '';
+  let followers = '';
+  let following = '';
+  let posts = '';
+
+  // 1. Try Instagram web_profile_info JSON endpoint
+  try {
+    const apiRes = await fetch(
+      `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(cleanHandle)}`,
+      {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'x-ig-app-id': '936619743392459',
+          Accept: 'application/json',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        signal: AbortSignal.timeout(5000),
+      }
+    );
+    if (apiRes.ok) {
+      const json = await apiRes.json();
+      const user = json?.data?.user;
+      if (user) {
+        name = user.full_name || '';
+        bio = user.biography || '';
+        avatar = user.profile_pic_url_hd || user.profile_pic_url || '';
+        if (typeof user.edge_followed_by?.count === 'number') {
+          followers = user.edge_followed_by.count.toLocaleString('en-US');
+        }
+        if (typeof user.edge_follow?.count === 'number') {
+          following = String(user.edge_follow.count);
+        }
+        if (typeof user.edge_owner_to_timeline_media?.count === 'number') {
+          posts = String(user.edge_owner_to_timeline_media.count);
+        }
+      }
+    }
+  } catch {
+    // Fallback to HTML meta scrape
+  }
+
+  // 2. Fallback / supplement via HTML meta tags if avatar or stats are still missing
+  if (!avatar || !followers) {
+    const userAgents = [
+      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+      'Twitterbot/1.0',
+    ];
+    let html = '';
+
+    for (const ua of userAgents) {
+      try {
+        const response = await fetch(`https://www.instagram.com/${cleanHandle}/`, {
+          headers: {
+            'User-Agent': ua,
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (response.ok) {
+          html = await response.text();
+          if (html.includes('og:title') || html.includes('og:image') || html.includes('on Instagram:')) {
+            break;
+          }
+        }
+      } catch {
+        // try next user agent
+      }
+    }
+
+    if (html) {
+      const getMeta = (prop) => {
+        const re = new RegExp(`<meta\\s+(?:property|name)=["'](?:og:)?${prop}["']\\s+content=["']([\\s\\S]*?)["']`, 'i');
+        const match = html.match(re);
+        if (match) return match[1];
+        const re2 = new RegExp(`<meta\\s+content=["']([\\s\\S]*?)["']\\s+(?:property|name)=["'](?:og:)?${prop}["']`, 'i');
+        const match2 = html.match(re2);
+        return match2 ? match2[1] : '';
+      };
+
+      const decodedTitle = decodeHtmlEntities(getMeta('title'));
+      const decodedDesc = decodeHtmlEntities(getMeta('description'));
+      const metaAvatar = decodeHtmlEntities(getMeta('image'));
+
+      if (!avatar && metaAvatar) avatar = metaAvatar;
+
+      if (!name && decodedTitle) {
+        const nameMatch = decodedTitle.match(/^([^(@•]+)/);
+        if (nameMatch && nameMatch[1]) {
+          const candidate = nameMatch[1].trim();
+          if (!/^(login|log\s*in|instagram|sign\s*up|welcome|error)$/i.test(candidate)) {
+            name = candidate;
+          }
+        }
+      }
+
+      if (!bio) {
+        const bioMatch = html.match(/on Instagram:\s*(?:&quot;|["“])([\s\S]*?)(?:&quot;|["”])/i);
+        if (bioMatch && bioMatch[1]) {
+          bio = decodeHtmlEntities(bioMatch[1]).trim();
+        } else if (decodedDesc) {
+          const parts = decodedDesc.split(' - ');
+          if (parts.length > 1) {
+            bio = parts.slice(1).join(' - ').replace(/^[^:]*:\s*/, '').replace(/["”]/g, '').trim();
+          }
+        }
+      }
+
+      const followersMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Followers/i);
+      const followingMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Following/i);
+      const postsMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Posts/i);
+
+      if (!followers && followersMatch?.[1]) followers = followersMatch[1];
+      if (!following && followingMatch?.[1]) following = followingMatch[1];
+      if (!posts && postsMatch?.[1]) posts = postsMatch[1];
+    }
+  }
+
+  if (!name) {
+    name = cleanHandle
+      .split(/[._]/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  }
+
+  const lines = bio ? bio.split('\n').map((l) => l.trim()).filter(Boolean) : [];
+  const tagline = lines[0] || `${name} | Visual Content & Lifestyle`;
+
+  return {
+    name,
+    bio: bio || `Welcome to the official Instagram profile for @${cleanHandle}`,
+    tagline,
+    avatar: avatar || '',
+    followers,
+    following,
+    posts,
+  };
+}
+
 // Scrape public Instagram profile details from URL or Handle
 router.post('/scrape-profile', optionalAuthenticate, async (req, res) => {
   try {
@@ -69,111 +217,21 @@ router.post('/scrape-profile', optionalAuthenticate, async (req, res) => {
       });
     }
 
-    let html = '';
-    const userAgents = [
-      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
-      'Twitterbot/1.0',
-    ];
-
-    for (const ua of userAgents) {
-      try {
-        const response = await fetch(`https://www.instagram.com/${cleanHandle}/`, {
-          headers: {
-            'User-Agent': ua,
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language': 'en-US,en;q=0.9',
-          },
-          signal: AbortSignal.timeout(6000),
-        });
-
-        if (response.ok) {
-          html = await response.text();
-          if (html.includes('og:title') || html.includes('og:image') || html.includes('on Instagram:')) {
-            break;
-          }
-        }
-      } catch (fetchErr) {
-        // try next user agent
-      }
-    }
-
-    // Extraction helpers
-    const getMeta = (prop) => {
-      const re = new RegExp(`<meta\\s+(?:property|name)=["'](?:og:)?${prop}["']\\s+content=["']([\\s\\S]*?)["']`, 'i');
-      const match = html.match(re);
-      if (match) return match[1];
-      const re2 = new RegExp(`<meta\\s+content=["']([\\s\\S]*?)["']\\s+(?:property|name)=["'](?:og:)?${prop}["']`, 'i');
-      const match2 = html.match(re2);
-      return match2 ? match2[1] : '';
-    };
-
-    const rawImage = getMeta('image');
-    const rawTitle = getMeta('title');
-    const rawDesc = getMeta('description');
-
-    const decodedTitle = decodeHtmlEntities(rawTitle);
-    const decodedDesc = decodeHtmlEntities(rawDesc);
-    const avatar = decodeHtmlEntities(rawImage);
-
-    // 1. Name (ignore Instagram login-wall titles like "Login • Instagram")
-    let name = '';
-    if (decodedTitle) {
-      const nameMatch = decodedTitle.match(/^([^(@•]+)/);
-      if (nameMatch && nameMatch[1]) {
-        const candidate = nameMatch[1].trim();
-        if (!/^(login|log\s*in|instagram|sign\s*up|welcome|error)$/i.test(candidate)) {
-          name = candidate;
-        }
-      }
-    }
-    if (!name) {
-      name = cleanHandle
-        .split(/[._]/)
-        .filter(Boolean)
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ');
-    }
-
-    // 2. Bio
-    let bio = '';
-    const bioMatch = html.match(/on Instagram:\s*(?:&quot;|["“])([\s\S]*?)(?:&quot;|["”])/i);
-    if (bioMatch && bioMatch[1]) {
-      bio = decodeHtmlEntities(bioMatch[1]).trim();
-    } else if (decodedDesc) {
-      const parts = decodedDesc.split(' - ');
-      if (parts.length > 1) {
-        bio = parts.slice(1).join(' - ').replace(/^[^:]*:\s*/, '').replace(/["”]/g, '').trim();
-      }
-    }
-
-    // 3. Tagline
-    let tagline = '';
-    if (bio) {
-      const lines = bio.split('\n').map((l) => l.trim()).filter(Boolean);
-      tagline = lines[0] || '';
-    }
-    if (!tagline) {
-      tagline = `${name} | Visual Content & Lifestyle`;
-    }
-
-    // 4. Stats
-    const followersMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Followers/i);
-    const followingMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Following/i);
-    const postsMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Posts/i);
+    const profile = await fetchInstagramPublicProfile(cleanHandle);
 
     return res.status(200).json({
       success: true,
       message: `Profile data retrieved for @${cleanHandle}`,
       data: {
-        name,
+        name: profile.name,
         handle: `@${cleanHandle}`,
-        avatar: avatar || `https://unavatar.io/instagram/${cleanHandle}`,
-        tagline,
-        bio: bio || `Welcome to the official Instagram profile for @${cleanHandle}`,
+        avatar: profile.avatar,
+        tagline: profile.tagline,
+        bio: profile.bio,
         stats: {
-          followers: followersMatch ? followersMatch[1] : '',
-          following: followingMatch ? followingMatch[1] : '',
-          posts: postsMatch ? postsMatch[1] : '',
+          followers: profile.followers,
+          following: profile.following,
+          posts: profile.posts,
         },
       },
     });
@@ -182,6 +240,7 @@ router.post('/scrape-profile', optionalAuthenticate, async (req, res) => {
     const cleanHandle = extractInstagramHandle(req.body?.url || req.body?.handle || 'brand');
     const fallbackName = cleanHandle
       .split(/[._]/)
+      .filter(Boolean)
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
 
@@ -191,7 +250,7 @@ router.post('/scrape-profile', optionalAuthenticate, async (req, res) => {
       data: {
         name: fallbackName,
         handle: `@${cleanHandle}`,
-        avatar: `https://unavatar.io/instagram/${cleanHandle}`,
+        avatar: '',
         tagline: `${fallbackName} | Official Instagram Profile`,
         bio: `Visual content and social updates for @${cleanHandle}`,
         stats: { followers: '', following: '', posts: '' },
@@ -220,67 +279,24 @@ router.post(
       return res.status(400).json({ message: 'No valid handle found for this brand.' });
     }
 
-    // Scrape real-time public Instagram profile
-    let html = '';
-    const userAgents = [
-      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
-      'Twitterbot/1.0',
-    ];
-
-    for (const ua of userAgents) {
-      try {
-        const response = await fetch(`https://www.instagram.com/${cleanHandle}/`, {
-          headers: {
-            'User-Agent': ua,
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language': 'en-US,en;q=0.9',
-          },
-          signal: AbortSignal.timeout(7000),
-        });
-
-        if (response.ok) {
-          html = await response.text();
-          if (html.includes('og:title') || html.includes('og:image') || html.includes('on Instagram:')) {
-            break;
-          }
-        }
-      } catch (e) {}
-    }
-
-    const getMeta = (prop) => {
-      const re = new RegExp(`<meta\\s+(?:property|name)=["'](?:og:)?${prop}["']\\s+content=["']([\\s\\S]*?)["']`, 'i');
-      const match = html.match(re);
-      if (match) return match[1];
-      const re2 = new RegExp(`<meta\\s+content=["']([\\s\\S]*?)["']\\s+(?:property|name)=["'](?:og:)?${prop}["']`, 'i');
-      const match2 = html.match(re2);
-      return match2 ? match2[1] : '';
-    };
-
-    const rawImage = getMeta('image');
-    const rawDesc = getMeta('description');
-    const decodedDesc = decodeHtmlEntities(rawDesc);
-    const avatar = decodeHtmlEntities(rawImage);
-
-    const followersMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Followers/i);
-    const followingMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Following/i);
-    const postsMatch = decodedDesc.match(/([0-9.,KkMm]+)\s+Posts/i);
+    const profile = await fetchInstagramPublicProfile(cleanHandle);
 
     const updateFields = {
       lastSyncedAt: new Date().toISOString(),
       syncStatus: 'active',
     };
 
-    if (followersMatch && followersMatch[1]) {
-      updateFields.followers = followersMatch[1];
+    if (profile.followers) {
+      updateFields.followers = profile.followers;
     }
-    if (followingMatch && followingMatch[1]) {
-      updateFields.followingCount = parseInt(followingMatch[1].replace(/,/g, ''), 10) || 0;
+    if (profile.following) {
+      updateFields.followingCount = parseInt(String(profile.following).replace(/,/g, ''), 10) || 0;
     }
-    if (postsMatch && postsMatch[1]) {
-      updateFields.postsCount = parseInt(postsMatch[1].replace(/,/g, ''), 10) || 0;
+    if (profile.posts) {
+      updateFields.postsCount = parseInt(String(profile.posts).replace(/,/g, ''), 10) || 0;
     }
-    if (avatar && (!brand.avatar || brand.avatar.includes('unavatar.io'))) {
-      updateFields.avatar = avatar;
+    if (profile.avatar) {
+      updateFields.avatar = profile.avatar;
     }
 
     const updatedBrand = await Brand.findByIdAndUpdate(
@@ -334,8 +350,20 @@ router.get('/image-proxy', async (req, res) => {
   };
 
   const candidates = [];
-  if (rawUrl && isAllowedHost(rawUrl)) candidates.push(rawUrl);
-  if (rawHandle) candidates.push(`https://unavatar.io/instagram/${encodeURIComponent(rawHandle)}`);
+  if (rawUrl && isAllowedHost(rawUrl) && !/unavatar\.io/i.test(rawUrl)) {
+    candidates.push(rawUrl);
+  }
+  if (rawHandle) {
+    try {
+      const freshProfile = await fetchInstagramPublicProfile(rawHandle);
+      if (freshProfile.avatar && isAllowedHost(freshProfile.avatar)) {
+        candidates.push(freshProfile.avatar);
+      }
+    } catch {
+      // ignore
+    }
+    candidates.push(`https://unavatar.io/instagram/${encodeURIComponent(rawHandle)}`);
+  }
 
   if (candidates.length === 0) {
     return res.status(400).json({ message: 'Invalid or disallowed image URL' });
@@ -369,7 +397,7 @@ router.get('/image-proxy', async (req, res) => {
   }
 
   const safeInitial = (rawHandle || 'B').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || 'B';
-  const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#14213D"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FCA311" font-family="Arial, sans-serif" font-weight="800" font-size="68">${safeInitial}</text></svg>`;
+  const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#000000" stroke="#9146FF" stroke-width="6"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#F0F0FF" font-family="Arial, sans-serif" font-weight="800" font-size="68">${safeInitial}</text></svg>`;
   res.setHeader('Content-Type', 'image/svg+xml');
   res.setHeader('Cache-Control', 'public, max-age=1800');
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');

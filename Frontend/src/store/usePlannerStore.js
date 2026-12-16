@@ -4,6 +4,8 @@ import { api } from '../services/api';
 
 let activeMonthRequestToken = 0;
 let brandsFetchPromise = null;
+let lastMonthFetchKey = '';
+let lastMonthFetchAt = 0;
 
 export const usePlannerStore = create(
   persist(
@@ -903,17 +905,29 @@ export const usePlannerStore = create(
             set({ activePlanId: targetPlan.id });
           }
 
-          // 2. Fetch deliverables for this brand & month from backend
-          try {
-            const res = await api.brands.getContent(brandId, { month: m, year: y });
-            if (requestToken !== activeMonthRequestToken) return;
+          // 2 & 3. Fetch deliverables and calendar assignments in parallel
+          const currentKey = `${brandId}_${m}_${y}`;
+          if (currentKey === lastMonthFetchKey && Date.now() - lastMonthFetchAt < 10000) {
+            return;
+          }
+          lastMonthFetchKey = currentKey;
+          lastMonthFetchAt = Date.now();
+
+          const [contentSettled, assignmentsSettled] = await Promise.allSettled([
+            api.brands.getContent(brandId, { month: m, year: y }),
+            api.assignments.getAll({ brandId, month: m, year: y }),
+          ]);
+
+          if (requestToken !== activeMonthRequestToken) return;
+
+          if (contentSettled.status === 'fulfilled') {
+            const res = contentSettled.value;
             if (res.data?.data && Array.isArray(res.data.data)) {
               const fetchedItems = res.data.data.map((item) => ({
                 ...item,
                 id: item._id || item.id,
               }));
 
-              // Deduplicate fetched items by ID and title
               const seenIds = new Set();
               const seenTitles = new Set();
               const uniqueFetched = [];
@@ -938,16 +952,14 @@ export const usePlannerStore = create(
                 return { contentItems: [...otherItems, ...uniqueFetched] };
               });
             }
-          } catch (e) {
-            if (requestToken !== activeMonthRequestToken) return;
-            console.warn('[Fetch Month Content Warning]', e.message);
+          } else {
+            const e = contentSettled.reason;
+            console.warn('[Fetch Month Content Warning]', e?.message);
             set({ monthDataError: e?.response?.data?.message || e?.message || 'Failed to load month content' });
           }
 
-          // 3. Fetch calendar assignments for this brand & month from backend
-          try {
-            const res = await api.assignments.getAll({ brandId, month: m, year: y });
-            if (requestToken !== activeMonthRequestToken) return;
+          if (assignmentsSettled.status === 'fulfilled') {
+            const res = assignmentsSettled.value;
             if (res.data?.data && Array.isArray(res.data.data)) {
               const fetchedAssignments = res.data.data.map((a) => ({
                 ...a,
@@ -979,9 +991,8 @@ export const usePlannerStore = create(
                 return { assignments: [...otherAssignments, ...uniqueAssignments] };
               });
             }
-          } catch (e) {
-            if (requestToken !== activeMonthRequestToken) return;
-            console.warn('[Fetch Month Assignments Warning]', e.message);
+          } else {
+            console.warn('[Fetch Month Assignments Warning]', assignmentsSettled.reason?.message);
           }
         } finally {
           if (requestToken === activeMonthRequestToken) {
