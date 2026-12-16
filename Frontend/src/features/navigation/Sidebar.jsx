@@ -15,6 +15,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import DeltaLogo from '../../components/common/DeltaLogo';
+import { resolveAvatarUrl } from '../../utils/mediaResolver';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import styles from './Sidebar.module.css';
 
@@ -123,7 +124,12 @@ export default function Sidebar() {
             title={activeBrand.name}
           >
             {activeBrand.avatar ? (
-              <img src={activeBrand.avatar} alt={activeBrand.name} className={styles.brandAvatar} />
+              <img
+                src={resolveAvatarUrl(activeBrand.avatar, activeBrand.handle)}
+                alt={activeBrand.name}
+                className={styles.brandAvatar}
+                referrerPolicy="no-referrer"
+              />
             ) : (
               <div
                 className={styles.brandAvatarPlaceholder}

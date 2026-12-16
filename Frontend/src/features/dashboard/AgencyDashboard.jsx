@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { usePlannerStore } from '../../store/usePlannerStore';
 import { DashboardSkeleton } from '../../components/common/Skeletons';
+import { resolveAvatarUrl } from '../../utils/mediaResolver';
 import styles from './AgencyDashboard.module.css';
 
 export default function AgencyDashboard() {
@@ -170,15 +171,24 @@ export default function AgencyDashboard() {
                     <div className={styles.avatarWrapper}>
                       {brand.avatar ? (
                         <img
-                          src={brand.avatar}
+                          src={resolveAvatarUrl(brand.avatar, brand.handle)}
                           alt={brand.name}
                           className={styles.avatarImg}
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            if (e.currentTarget.nextSibling) {
+                              e.currentTarget.nextSibling.style.display = 'flex';
+                            }
+                          }}
                         />
-                      ) : (
-                        <div className={styles.avatarFallback}>
-                          {(brand.name || 'B').charAt(0).toUpperCase()}
-                        </div>
-                      )}
+                      ) : null}
+                      <div
+                        className={styles.avatarFallback}
+                        style={{ display: brand.avatar ? 'none' : 'flex' }}
+                      >
+                        {(brand.name || 'B').charAt(0).toUpperCase()}
+                      </div>
                     </div>
                     <div className={styles.brandMeta}>
                       <h3 className={styles.brandName}>{brand.name}</h3>

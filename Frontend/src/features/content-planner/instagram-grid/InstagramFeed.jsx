@@ -25,6 +25,7 @@ import { usePlannerStore } from '../../../store/usePlannerStore';
 import InstagramFeedCard from './InstagramFeedCard';
 import InstagramPostModal from './InstagramPostModal';
 import { InstagramGridSkeleton, InlineLoader } from '../../../components/common/Skeletons';
+import { resolveAvatarUrl } from '../../../utils/mediaResolver';
 import api from '../../../services/api';
 import toast from 'react-hot-toast';
 import styles from './InstagramGrid.module.css';
@@ -207,18 +208,27 @@ export default function InstagramFeed({ feedContainerRef }) {
             <div className={styles.profileAvatarWrapper}>
               {brand.avatar ? (
                 <img
-                  src={brand.avatar}
+                  src={resolveAvatarUrl(brand.avatar, brand.handle)}
                   alt={brand.name}
                   className={styles.profileAvatar}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    if (e.currentTarget.nextSibling) {
+                      e.currentTarget.nextSibling.style.display = 'flex';
+                    }
+                  }}
                 />
-              ) : (
-                <div
-                  className={styles.profileAvatarPlaceholder}
-                  style={{ backgroundColor: 'var(--charcoal, #252824)' }}
-                >
-                  {brand.name.charAt(0).toUpperCase()}
-                </div>
-              )}
+              ) : null}
+              <div
+                className={styles.profileAvatarPlaceholder}
+                style={{
+                  backgroundColor: 'var(--charcoal, #252824)',
+                  display: brand.avatar ? 'none' : 'flex',
+                }}
+              >
+                {brand.name.charAt(0).toUpperCase()}
+              </div>
               <div className={styles.storyRing} style={{ borderColor: 'var(--terracotta, #B66B45)' }} />
             </div>
 

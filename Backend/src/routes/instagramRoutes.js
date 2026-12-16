@@ -303,5 +303,69 @@ router.post(
   }
 });
 
+/**
+ * GET /api/instagram/image-proxy?url=...&handle=...
+ * Proxies Instagram CDN profile images (avoiding browser 403 hotlink/expiry errors)
+ * and falls back to unavatar.io when an Instagram CDN token expires.
+ */
+router.get('/image-proxy', async (req, res) => {
+  const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+  const rawHandle = typeof req.query.handle === 'string' ? req.query.handle.trim().replace(/^@/, '') : '';
+
+  const isAllowedHost = (targetUrl) => {
+    try {
+      const parsed = new URL(targetUrl);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+      const host = parsed.hostname.toLowerCase();
+      return (
+        host.endsWith('cdninstagram.com') ||
+        host.endsWith('fbcdn.net') ||
+        host.endsWith('instagram.com') ||
+        host.endsWith('unavatar.io') ||
+        host.endsWith('googleusercontent.com')
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const candidates = [];
+  if (rawUrl && isAllowedHost(rawUrl)) candidates.push(rawUrl);
+  if (rawHandle) candidates.push(`https://unavatar.io/instagram/${encodeURIComponent(rawHandle)}`);
+
+  if (candidates.length === 0) {
+    return res.status(400).json({ message: 'Invalid or disallowed image URL' });
+  }
+
+  for (const target of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    try {
+      const upstream = await fetch(target, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          Referer: 'https://www.instagram.com/',
+          Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+        },
+      });
+      if (upstream.ok) {
+        const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+        const buffer = Buffer.from(await upstream.arrayBuffer());
+        res.setHeader('Content-Type', contentType);
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        return res.status(200).send(buffer);
+      }
+    } catch {
+      // Try next fallback candidate
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return res.status(404).end();
+});
+
 export default router;
 

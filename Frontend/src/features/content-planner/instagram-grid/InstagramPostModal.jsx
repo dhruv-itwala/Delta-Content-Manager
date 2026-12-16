@@ -17,7 +17,7 @@ import {
   Edit3,
   Send,
 } from 'lucide-react';
-import { resolveMediaInfo, getDownloadUrl } from '../../../utils/mediaResolver';
+import { resolveMediaInfo, getDownloadUrl, resolveAvatarUrl } from '../../../utils/mediaResolver';
 import { usePlannerStore } from '../../../store/usePlannerStore';
 import styles from './InstagramPostModal.module.css';
 
@@ -250,7 +250,12 @@ export default function InstagramPostModal({ item, brand, onClose, onEditInCalen
           <div className={styles.detailsHeader}>
             <div className={styles.headerBrand}>
               {brand?.avatar ? (
-                <img src={brand.avatar} alt={brand.name} className={styles.brandAvatar} />
+                <img
+                  src={resolveAvatarUrl(brand.avatar, brand.handle)}
+                  alt={brand.name}
+                  className={styles.brandAvatar}
+                  referrerPolicy="no-referrer"
+                />
               ) : (
                 <div className={styles.brandAvatarPlaceholder}>
                   {(brand?.name || 'B').charAt(0).toUpperCase()}
