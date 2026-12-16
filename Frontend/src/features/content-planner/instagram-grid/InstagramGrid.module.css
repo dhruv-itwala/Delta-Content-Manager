@@ -44,7 +44,7 @@
   gap: 8px;
   padding: 10px 18px;
   background-color: var(--accent-primary);
-  color: var(--prussian-blue);
+  color: var(--off-white);
   font-size: 0.84rem;
   font-weight: 600;
   border-radius: var(--radius-md);
@@ -677,21 +677,21 @@
 
 .emptyGridSlot {
   aspect-ratio: 1 / 1;
-  background-color: var(--bg-app, #f7f8fa);
-  border: 1px dashed rgba(20, 33, 61, 0.16);
+  background-color: #08080e;
+  border: 1px dashed rgba(240, 240, 255, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(20, 33, 61, 0.32);
+  color: rgba(240, 240, 255, 0.45);
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
   cursor: pointer;
   padding: 0;
 }
 
 .emptyGridSlot:hover:not(:disabled) {
-  background-color: rgba(252, 163, 17, 0.08);
-  border-color: rgba(252, 163, 17, 0.6);
-  color: #14213d;
+  background-color: rgba(145, 70, 255, 0.16);
+  border-color: #9146ff;
+  color: #f0f0ff;
 }
 
 .emptyGridSlot:disabled {
@@ -702,5 +702,5 @@
   width: 14px;
   height: 2px;
   border-radius: 999px;
-  background-color: rgba(20, 33, 61, 0.16);
+  background-color: rgba(240, 240, 255, 0.28);
 }

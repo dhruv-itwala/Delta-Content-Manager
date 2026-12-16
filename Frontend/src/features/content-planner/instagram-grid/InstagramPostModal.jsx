@@ -371,7 +371,7 @@ export default function InstagramPostModal({ item, brand, onClose, onEditInCalen
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 className={styles.editInCalendarBtn}
-                style={{ background: '#FCA311', color: '#14213D', borderColor: '#14213D', fontWeight: 800 }}
+                style={{ background: '#9146FF', color: '#F0F0FF', borderColor: '#9146FF', fontWeight: 800 }}
                 onClick={() => {
                   const targetId = item.id || item._id;
                   onClose();

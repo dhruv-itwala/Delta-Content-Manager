@@ -145,9 +145,9 @@ export default function App() {
         <Toaster position="top-right" toastOptions={toastOptions} />
         <div className={styles.loginCard}>
           <div className={styles.loginHeader}>
-            <DeltaLogo size={42} />
+            <DeltaLogo variant="full" size={38} />
             <div>
-              <h1 className={styles.loginTitle}>Delta Admin Portal</h1>
+              <h1 className={styles.loginTitle}>Social By SM CREATIVES</h1>
               <p className={styles.loginSubtitle}>User Access & Approval Management</p>
             </div>
           </div>
@@ -216,8 +216,7 @@ export default function App() {
 
       <header className={styles.navbar}>
         <div className={styles.brandGroup}>
-          <DeltaLogo size={36} />
-          <span className={styles.brandTitle}>Delta Content Manager</span>
+          <DeltaLogo variant="full" size={32} />
           <span className={styles.brandTag}>Admin</span>
         </div>
 
@@ -420,6 +419,25 @@ export default function App() {
           </table>
         </div>
       </main>
+
+      <footer
+        style={{
+          padding: '18px 24px',
+          textAlign: 'center',
+          fontSize: '0.78rem',
+          color: '#6B7280',
+        }}
+      >
+        Designed and Developed by{' '}
+        <a
+          href="https://smcreatives.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: '#9146FF', fontWeight: 700, textDecoration: 'none' }}
+        >
+          SM CREATIVES
+        </a>
+      </footer>
     </div>
   );
 }

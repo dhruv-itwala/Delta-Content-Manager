@@ -63,16 +63,19 @@ function BrandOnboardingPage() {
       const data = response.data?.data;
 
       if (data) {
+        const normalizedHandle = data.handle
+          ? `@${String(data.handle).replace(/^@+/, '')}`
+          : prev?.handle;
         setFormData((prev) => ({
           ...prev,
           name: data.name || prev.name,
-          handle: data.handle || prev.handle,
+          handle: normalizedHandle || prev.handle,
           avatar: data.avatar || prev.avatar,
           tagline: data.tagline || prev.tagline,
           bio: data.bio || prev.bio,
         }));
         setAvatarError(false);
-        toast.success(`Successfully imported profile for ${data.handle}!`);
+        toast.success(`Successfully imported profile for ${normalizedHandle || data.handle}!`);
       } else {
         toast.error('Could not extract details from Instagram.');
       }

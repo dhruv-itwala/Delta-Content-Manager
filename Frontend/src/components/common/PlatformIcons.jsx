@@ -80,9 +80,9 @@ export function PlatformMultiSelect({ value = ['instagram'], onChange, disabled 
               justifyContent: 'center',
               padding: '8px',
               borderRadius: '10px',
-              border: isActive ? '1.5px solid #14213D' : '1px solid rgba(20, 33, 61, 0.2)',
-              backgroundColor: isActive ? '#FCA311' : '#FFFFFF',
-              color: isActive ? '#14213D' : 'rgba(20, 33, 61, 0.72)',
+              border: isActive ? '1.5px solid #9146FF' : '1px solid rgba(240, 240, 255, 0.35)',
+              backgroundColor: isActive ? '#9146FF' : '#000000',
+              color: '#F0F0FF',
               cursor: disabled ? 'not-allowed' : 'pointer',
               transition: 'all 150ms ease',
             }}

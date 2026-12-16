@@ -16,9 +16,9 @@
 .skeleton {
   background: linear-gradient(
     90deg,
-    #eceef2 25%,
-    #f6f7f9 50%,
-    #eceef2 75%
+    #0e0e16 25%,
+    #1b1b29 50%,
+    #0e0e16 75%
   );
   background-size: 800px 100%;
   animation: shimmer 1.4s infinite linear;
@@ -29,7 +29,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #14213d;
+  color: #f0f0ff;
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -37,8 +37,8 @@
 .spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(20, 33, 61, 0.18);
-  border-top-color: #fca311;
+  border: 2px solid rgba(240, 240, 255, 0.22);
+  border-top-color: #9146ff;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
   flex-shrink: 0;
@@ -69,8 +69,8 @@
 }
 
 .statCard {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: #000000;
+  border: 1px solid rgba(240, 240, 255, 0.22);
   border-radius: 14px;
   padding: 20px;
   display: flex;
@@ -85,8 +85,8 @@
 }
 
 .brandCard {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: #000000;
+  border: 1px solid rgba(240, 240, 255, 0.22);
   border-radius: 16px;
   padding: 20px;
   display: flex;
@@ -105,13 +105,13 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #f7f8fa;
+  background: #000000;
 }
 
 .plannerHeaderSkel {
   height: 64px;
-  background: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background: #000000;
+  border-bottom: 1px solid rgba(240, 240, 255, 0.2);
   padding: 0 24px;
   display: flex;
   align-items: center;
@@ -129,8 +129,8 @@
 
 .feedPanelSkel,
 .calendarPanelSkel {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: #000000;
+  border: 1px solid rgba(240, 240, 255, 0.22);
   border-radius: 16px;
   padding: 20px;
   display: flex;
@@ -186,8 +186,8 @@
 }
 
 .formCardSkel {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: #000000;
+  border: 1px solid rgba(240, 240, 255, 0.22);
   border-radius: 16px;
   padding: 24px;
   display: flex;

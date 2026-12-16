@@ -69,7 +69,7 @@
 
 .createBrandHeaderBtn:hover {
   background-color: var(--accent-primary);
-  color: var(--prussian-blue);
+  color: var(--off-white);
 }
 
 .dateNavigator {
@@ -198,7 +198,7 @@
   padding: 1px 6px;
   border-radius: var(--radius-full);
   background-color: var(--accent-primary);
-  color: var(--prussian-blue);
+  color: var(--off-white);
 }
 
 .autoSyncPillGroup {

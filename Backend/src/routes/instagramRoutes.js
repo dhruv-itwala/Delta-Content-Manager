@@ -38,13 +38,13 @@ function extractInstagramHandle(input) {
   str = str.split('?')[0].replace(/\/+$/, '');
 
   // 1. If it contains instagram.com/
-  const igMatch = str.match(/instagram\.com\/([a-zA-Z0-9._]+)/i);
+  const igMatch = str.match(/instagram\.com\/@?([a-zA-Z0-9._]+)/i);
   if (igMatch && igMatch[1]) {
-    return igMatch[1];
+    return igMatch[1].replace(/^@+/, '');
   }
 
   // 2. If it's @username or plain username
-  const clean = str.replace(/^https?:\/\//i, '').replace(/^@/, '').split('/')[0];
+  const clean = str.replace(/^https?:\/\//i, '').replace(/^@+/, '').split('/')[0];
   return clean;
 }
 
@@ -115,17 +115,21 @@ router.post('/scrape-profile', optionalAuthenticate, async (req, res) => {
     const decodedDesc = decodeHtmlEntities(rawDesc);
     const avatar = decodeHtmlEntities(rawImage);
 
-    // 1. Name
+    // 1. Name (ignore Instagram login-wall titles like "Login • Instagram")
     let name = '';
     if (decodedTitle) {
       const nameMatch = decodedTitle.match(/^([^(@•]+)/);
       if (nameMatch && nameMatch[1]) {
-        name = nameMatch[1].trim();
+        const candidate = nameMatch[1].trim();
+        if (!/^(login|log\s*in|instagram|sign\s*up|welcome|error)$/i.test(candidate)) {
+          name = candidate;
+        }
       }
     }
     if (!name) {
       name = cleanHandle
         .split(/[._]/)
+        .filter(Boolean)
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' ');
     }
@@ -364,7 +368,12 @@ router.get('/image-proxy', async (req, res) => {
     }
   }
 
-  return res.status(404).end();
+  const safeInitial = (rawHandle || 'B').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || 'B';
+  const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#14213D"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FCA311" font-family="Arial, sans-serif" font-weight="800" font-size="68">${safeInitial}</text></svg>`;
+  res.setHeader('Content-Type', 'image/svg+xml');
+  res.setHeader('Cache-Control', 'public, max-age=1800');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  return res.status(200).send(fallbackSvg);
 });
 
 export default router;

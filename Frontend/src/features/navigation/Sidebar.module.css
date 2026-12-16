@@ -1,8 +1,8 @@
 .sidebar {
   width: var(--sidebar-expanded);
-  background-color: var(--prussian-blue);
-  color: var(--white);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--sidebar-background, #000000);
+  color: var(--off-white);
+  border-right: 1px solid rgba(240, 240, 255, 0.14);
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -31,7 +31,7 @@
   height: 36px;
   border-radius: var(--radius-md);
   background-color: var(--orange);
-  color: var(--prussian-blue);
+  color: var(--off-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -39,7 +39,7 @@
 }
 
 .logoIcon {
-  color: var(--prussian-blue);
+  color: var(--off-white);
 }
 
 .appTitle {
@@ -128,7 +128,7 @@
   object-fit: cover;
   flex-shrink: 0;
   background-color: var(--orange);
-  color: var(--prussian-blue);
+  color: var(--off-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -177,8 +177,8 @@
   top: calc(100% + 6px);
   left: 12px;
   right: 12px;
-  background-color: var(--white);
-  color: var(--black);
+  background-color: #0a0a0f;
+  color: var(--off-white);
   border: 1px solid var(--border-normal);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
@@ -192,8 +192,8 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--prussian-blue);
-  background-color: var(--bg-surface-elevated);
+  color: var(--text-tertiary);
+  background-color: #000000;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -216,7 +216,7 @@
 }
 
 .brandOption:hover {
-  background-color: var(--alabaster-grey);
+  background-color: rgba(145, 70, 255, 0.16);
 }
 
 .activeOption {
@@ -239,7 +239,7 @@
 .optionName {
   font-size: 0.84rem;
   font-weight: 700;
-  color: var(--black);
+  color: var(--off-white);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -247,11 +247,11 @@
 
 .optionHandle {
   font-size: 0.74rem;
-  color: var(--prussian-blue);
+  color: var(--text-tertiary);
 }
 
 .checkIcon {
-  color: var(--prussian-blue);
+  color: var(--primary);
   flex-shrink: 0;
 }
 
@@ -270,7 +270,7 @@
   gap: 6px;
   border-radius: var(--radius-md);
   background-color: var(--orange);
-  color: var(--prussian-blue);
+  color: var(--off-white);
   font-size: 0.82rem;
   font-weight: 700;
   transition: background-color var(--transition-fast);
@@ -311,14 +311,14 @@
 }
 
 .activeNavItem {
-  background-color: var(--orange);
-  color: var(--prussian-blue);
+  background-color: var(--primary);
+  color: var(--off-white);
   font-weight: 700;
 }
 
 .activeNavItem:hover {
   background-color: var(--accent-primary-hover);
-  color: var(--prussian-blue);
+  color: var(--off-white);
 }
 
 .navIcon {
@@ -345,7 +345,7 @@
   height: 34px;
   border-radius: 50%;
   background-color: var(--orange);
-  color: var(--prussian-blue);
+  color: var(--off-white);
   display: flex;
   align-items: center;
   justify-content: center;

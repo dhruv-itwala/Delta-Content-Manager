@@ -96,14 +96,10 @@ export default function Sidebar() {
     <aside className={`${styles.sidebar} ${isSidebarCollapsed ? styles.collapsed : ''}`}>
       {/* App & Agency Branding */}
       <div className={styles.brandHeader}>
-        {!isSidebarCollapsed && (
-          <DeltaLogo size={36} />
-        )}
-        {!isSidebarCollapsed && (
-          <div className={styles.appTitle}>
-            <span className={styles.studioName}>{workspaceDisplayName}</span>
-            <span className={styles.studioTag}>Content Studio</span>
-          </div>
+        {!isSidebarCollapsed ? (
+          <DeltaLogo variant="full" size={32} />
+        ) : (
+          <DeltaLogo variant="icon" size={32} />
         )}
         <button
           className={styles.toggleBtn}
@@ -293,6 +289,28 @@ export default function Sidebar() {
             <LogOut size={15} />
           </button>
         </div>
+
+        {!isSidebarCollapsed && (
+          <div
+            style={{
+              marginTop: 8,
+              textAlign: 'center',
+              fontSize: '0.68rem',
+              color: 'rgba(240, 240, 255, 0.58)',
+              lineHeight: 1.35,
+            }}
+          >
+            Designed &amp; Developed by{' '}
+            <a
+              href="https://smcreatives.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#9146FF', fontWeight: 700, textDecoration: 'none' }}
+            >
+              SM CREATIVES
+            </a>
+          </div>
+        )}
       </div>
     </aside>
   );

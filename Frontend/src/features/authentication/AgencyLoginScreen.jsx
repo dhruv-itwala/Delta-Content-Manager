@@ -139,7 +139,7 @@ export default function AgencyLoginScreen() {
             </div>
             <h2 className={styles.appName}>Access Request Pending</h2>
             <p className={styles.appSubtitle}>
-              Your request to access <strong>Delta Content Manager</strong> has been generated and sent to the administrator.
+              Your request to access <strong>Social By SM CREATIVES</strong> has been generated and sent to the administrator.
             </p>
           </div>
 
@@ -199,10 +199,10 @@ export default function AgencyLoginScreen() {
     <div className={styles.loginContainer}>
       <div className={styles.loginCard}>
         <div className={styles.cardHeader}>
-          <div style={{ marginBottom: 14 }}>
-            <DeltaLogo size={48} />
+          <div style={{ marginBottom: 14, display: 'flex', justifyContent: 'center' }}>
+            <DeltaLogo variant="full" size={80} />
           </div>
-          <h2 className={styles.appName}>Delta Content Manager</h2>
+          {/* <h2 className={styles.appName}>Social By SM CREATIVES</h2> */}
           {/* <p className={styles.appSubtitle}>
             Sign in with your Google account to manage your brands, content calendar, and Instagram grid preview.
           </p> */}
@@ -238,21 +238,41 @@ export default function AgencyLoginScreen() {
           )}
         </div>
 
-        <div
+        {/* <div
           style={{
-            margin: 22,
-            borderTop: '1px solid rgba(255,255,255,0.08)',
+            margin: '18px 22px 10px 22px',
+            paddingTop: 14,
+            borderTop: '1px solid rgba(240, 240, 255, 0.14)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
             fontSize: '0.78rem',
-            color: 'var(--text-tertiary, #9DA39A)',
+            color: 'rgba(240, 240, 255, 0.72)',
           }}
         >
           <ShieldCheck size={14} />
           <span>New accounts require Admin approval.</span>
-        </div>
+        </div> */}
+
+        <footer
+          style={{
+            padding: '22px 18px',
+            textAlign: 'center',
+            fontSize: '0.74rem',
+            color: 'rgba(240, 240, 255, 0.6)',
+          }}
+        >
+          Designed and Developed by{' '}
+          <a
+            href="https://smcreatives.in/"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: '#9146FF', fontWeight: 700, textDecoration: 'none' }}
+          >
+            SM CREATIVES
+          </a>
+        </footer>
       </div>
     </div>
   );

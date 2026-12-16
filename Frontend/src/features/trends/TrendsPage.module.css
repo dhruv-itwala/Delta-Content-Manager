@@ -2,7 +2,8 @@
   flex: 1;
   overflow-y: auto;
   padding: 28px 34px;
-  background: #f7f8fa;
+  background: #000000;
+  color: #f0f0ff;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -22,9 +23,9 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(252, 163, 17, 0.14);
-  color: #14213d;
-  border: 1px solid rgba(252, 163, 17, 0.45);
+  background: rgba(145, 70, 255, 0.18);
+  color: #f0f0ff;
+  border: 1px solid #9146ff;
   font-size: 0.72rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -36,19 +37,19 @@
   margin: 0;
   font-size: 1.55rem;
   font-weight: 800;
-  color: #14213d;
+  color: #f0f0ff;
   letter-spacing: -0.02em;
 }
 
 .subtitle {
   margin: 6px 0 0 0;
   font-size: 0.88rem;
-  color: #4b5563;
+  color: rgba(240, 240, 255, 0.72);
 }
 
 .controlsCard {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: #000000;
+  border: 1px solid rgba(240, 240, 255, 0.3);
   border-radius: 16px;
   padding: 18px 20px;
   display: grid;
@@ -68,7 +69,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #14213d;
+  color: #f0f0ff;
 }
 
 .input,
@@ -76,9 +77,9 @@
   height: 42px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  color: #14213d;
+  border: 1px solid rgba(240, 240, 255, 0.35);
+  background: #000000;
+  color: #f0f0ff;
   font-size: 0.86rem;
   font-weight: 600;
   outline: none;
@@ -86,7 +87,7 @@
 
 .input:focus,
 .select:focus {
-  border-color: #fca311;
+  border-color: #9146ff;
 }
 
 .generateBtn {
@@ -94,8 +95,8 @@
   padding: 0 18px;
   border-radius: 10px;
   border: none;
-  background: #fca311;
-  color: #14213d;
+  background: #9146ff;
+  color: #f0f0ff;
   font-size: 0.86rem;
   font-weight: 800;
   display: inline-flex;
@@ -119,8 +120,8 @@
 }
 
 .panel {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: #000000;
+  border: 1px solid rgba(240, 240, 255, 0.25);
   border-radius: 16px;
   padding: 20px;
   display: flex;
@@ -140,7 +141,7 @@
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
-  color: #14213d;
+  color: #f0f0ff;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -152,9 +153,9 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 8px;
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  color: #14213d;
+  border: 1px solid rgba(240, 240, 255, 0.35);
+  background: #000000;
+  color: #f0f0ff;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
@@ -167,10 +168,10 @@
 }
 
 .trendCard {
-  border: 1px solid #e5e5e5;
+  border: 1px solid rgba(240, 240, 255, 0.2);
   border-radius: 12px;
   padding: 14px;
-  background: #f9fafb;
+  background: #08080e;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -187,12 +188,12 @@
   margin: 0;
   font-size: 0.94rem;
   font-weight: 800;
-  color: #14213d;
+  color: #f0f0ff;
 }
 
 .trafficPill {
-  background: #14213d;
-  color: #fca311;
+  background: #9146ff;
+  color: #f0f0ff;
   font-size: 0.72rem;
   font-weight: 800;
   padding: 3px 8px;
@@ -202,7 +203,7 @@
 
 .newsLink {
   font-size: 0.78rem;
-  color: #4b5563;
+  color: rgba(240, 240, 255, 0.72);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -210,7 +211,7 @@
 }
 
 .newsLink:hover {
-  color: #14213d;
+  color: #f0f0ff;
   text-decoration: underline;
 }
 
@@ -223,17 +224,17 @@
 .tagChip {
   padding: 4px 9px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid #d1d5db;
-  color: #14213d;
+  background: #000000;
+  border: 1px solid rgba(240, 240, 255, 0.3);
+  color: #f0f0ff;
   font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .tagChip:hover {
-  border-color: #fca311;
-  background: rgba(252, 163, 17, 0.14);
+  border-color: #9146ff;
+  background: rgba(145, 70, 255, 0.22);
 }
 
 .cardActions {
@@ -251,22 +252,22 @@
   padding: 7px 12px;
   border-radius: 8px;
   border: none;
-  background: #14213d;
-  color: #ffffff;
+  background: #9146ff;
+  color: #f0f0ff;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .useBtn:hover {
-  background: #000000;
+  background: #7d2eff;
 }
 
 .vaultGroup {
-  border: 1px solid #e5e5e5;
+  border: 1px solid rgba(240, 240, 255, 0.2);
   border-radius: 12px;
   padding: 12px 14px;
-  background: #f9fafb;
+  background: #08080e;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -279,21 +280,21 @@
   font-size: 0.76rem;
   font-weight: 800;
   text-transform: uppercase;
-  color: #14213d;
+  color: #f0f0ff;
 }
 
 .ideaHook {
   margin: 0;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #b45309;
+  color: #c49bff;
 }
 
 .ideaCaption {
   margin: 0;
   font-size: 0.8rem;
   line-height: 1.45;
-  color: #374151;
+  color: rgba(240, 240, 255, 0.85);
   white-space: pre-line;
 }
 

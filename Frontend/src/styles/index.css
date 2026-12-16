@@ -1,66 +1,81 @@
 :root {
-  /* Core Pinned Palette */
+  /* Brand palette */
+  --primary: #9146FF;
   --black: #000000;
-  --prussian-blue: #14213D;
-  --orange: #FCA311;
-  --alabaster-grey: #E5E5E5;
-  --white: #FFFFFF;
+  --off-white: #F0F0FF;
+  --prussian-blue: #000000;
+  --orange: #9146FF;
+  --alabaster-grey: rgba(240, 240, 255, 0.72);
+  --white: #F0F0FF;
 
-  /* App Surfaces & Backgrounds */
-  --bg-app: #E5E5E5;
-  --bg-sidebar: #14213D;
-  --bg-surface: #FFFFFF;
-  --bg-surface-elevated: #F5F5F5;
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #FAFAFA;
-  --bg-input: #FFFFFF;
+  /* Dark theme */
+  --background: #000000;
+  --surface: #000000;
+  --surface-secondary: #000000;
+  --bg-app: #000000;
+  --bg-sidebar: #000000;
+  --bg-surface: #000000;
+  --bg-surface-elevated: #0A0A0F;
+  --bg-card: #000000;
+  --bg-card-hover: #0E0E15;
+  --bg-input: #000000;
 
   /* Borders */
-  --border-subtle: rgba(20, 33, 61, 0.12);
-  --border-normal: rgba(20, 33, 61, 0.22);
-  --border-strong: rgba(20, 33, 61, 0.40);
-  --border-focus: #14213D;
+  --border: rgba(240, 240, 255, 0.22);
+  --focus: #9146FF;
+  --border-subtle: rgba(240, 240, 255, 0.16);
+  --border-normal: rgba(240, 240, 255, 0.35);
+  --border-strong: #F0F0FF;
+  --border-focus: #9146FF;
 
-  /* Typography (WCAG AA >= 4.5:1 on white & alabaster) */
-  --text-primary: #000000;
-  --text-secondary: #14213D;
-  --text-tertiary: rgba(20, 33, 61, 0.72);
-  --text-disabled: rgba(20, 33, 61, 0.42);
+  /* Typography */
+  --text-primary: #F0F0FF;
+  --text-secondary: #F0F0FF;
+  --text-muted: rgba(240, 240, 255, 0.72);
+  --text-tertiary: rgba(240, 240, 255, 0.72);
+  --text-disabled: rgba(240, 240, 255, 0.42);
 
-  /* Brand & Semantic Accents */
-  --accent-primary: #FCA311;
-  --accent-primary-hover: #E08E0B;
-  --accent-primary-text: #14213D;
-  --accent-primary-subtle: rgba(252, 163, 17, 0.16);
-  --accent-glow: rgba(252, 163, 17, 0.28);
+  /* Interactive elements & Brand Accents */
+  --button-primary: #9146FF;
+  --button-primary-text: #F0F0FF;
+  --button-hover: #9146FF;
+  --sidebar-background: #000000;
+  --sidebar-text: #F0F0FF;
+  --sidebar-active: #9146FF;
 
-  --accent-secondary: #14213D;
-  --accent-emerald: #059669;
-  --accent-emerald-subtle: #ECFDF5;
-  --accent-violet: #14213D;
-  --accent-pink: #14213D;
-  --accent-cyan: #14213D;
-  --accent-amber: #FCA311;
-  --accent-amber-subtle: rgba(252, 163, 17, 0.16);
-  --accent-rose: #DC2626;
-  --accent-rose-subtle: #FEF2F2;
+  --accent-primary: #9146FF;
+  --accent-primary-hover: #7D2EFF;
+  --accent-primary-text: #F0F0FF;
+  --accent-primary-subtle: rgba(145, 70, 255, 0.18);
+  --accent-glow: rgba(145, 70, 255, 0.32);
+
+  --accent-secondary: #9146FF;
+  --accent-emerald: #10B981;
+  --accent-emerald-subtle: rgba(16, 185, 129, 0.14);
+  --accent-violet: #9146FF;
+  --accent-pink: #9146FF;
+  --accent-cyan: #9146FF;
+  --accent-amber: #9146FF;
+  --accent-amber-subtle: rgba(145, 70, 255, 0.18);
+  --accent-rose: #EF4444;
+  --accent-rose-subtle: rgba(239, 68, 68, 0.15);
 
   /* Legacy alias support */
-  --palette-canvas: #E5E5E5;
-  --palette-surface: #FFFFFF;
-  --palette-text: #000000;
-  --palette-terracotta: #FCA311;
-  --palette-sage: #14213D;
-  --terracotta: #FCA311;
-  --sage: #14213D;
-  --charcoal: #14213D;
+  --palette-canvas: #000000;
+  --palette-surface: #000000;
+  --palette-text: #F0F0FF;
+  --palette-terracotta: #9146FF;
+  --palette-sage: #9146FF;
+  --terracotta: #9146FF;
+  --sage: #9146FF;
+  --charcoal: #000000;
 
   /* Status Colors */
-  --status-draft: #525E75;
-  --status-in-review: #B45309;
-  --status-ready: #14213D;
-  --status-scheduled: #FCA311;
-  --status-published: #059669;
+  --status-draft: rgba(240, 240, 255, 0.65);
+  --status-in-review: #9146FF;
+  --status-ready: #F0F0FF;
+  --status-scheduled: #9146FF;
+  --status-published: #10B981;
 
   /* Dimensions */
   --sidebar-expanded: 252px;
@@ -68,10 +83,10 @@
   --header-height: 64px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 12px -2px rgba(20, 33, 61, 0.10), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 12px 28px -4px rgba(20, 33, 61, 0.14), 0 4px 8px -2px rgba(0, 0, 0, 0.06);
-  --shadow-xl: 0 24px 40px -8px rgba(0, 0, 0, 0.18);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 12px 28px -4px rgba(0, 0, 0, 0.75);
+  --shadow-xl: 0 24px 40px -8px rgba(0, 0, 0, 0.85);
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -95,7 +110,7 @@
 
 html {
   font-size: 16px;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
@@ -112,11 +127,11 @@ body {
 
 ::selection {
   background: var(--orange);
-  color: var(--black);
+  color: var(--off-white);
 }
 
 input, textarea, select {
-  caret-color: var(--prussian-blue);
+  caret-color: var(--primary);
 }
 
 button, input, select, textarea {
